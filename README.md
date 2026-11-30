@@ -1,0 +1,49 @@
+# Phosphor Deep
+
+*A roguelike for the Atari 2600.*
+
+A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, and the screen turns from green to amber to red as you go deeper.
+
+**Status, 2026-11-30: prototype (M0c).** One hand-made level that repeats on every floor, movement, lit rooms, gold, a potion, stairs, a status line and messages. No monsters, combat or random levels yet.
+
+## Build and play
+
+Needs dasm, Python 3 with Pillow, and Stella.
+
+```
+make            build/phosphor-deep.bin, 32K, cartridge type 3E
+make run        play it in Stella, with phosphor blending on
+```
+
+| Control | What it does |
+| --- | --- |
+| Stick | Move one square, diagonals too. Held, it repeats |
+| Fire | Go down the stairs, when standing on `>` |
+| RESET | A new game |
+| SELECT | Back to the title |
+
+In Stella: arrow keys, Space for fire, F2 for RESET, F1 for SELECT.
+
+The picture draws half its columns on each frame, so it flickers at 30 Hz. `make run` turns on Stella's phosphor mode, which blends the two frames. Without it, every other pair of columns looks black.
+
+## What is here
+
+| Path | What |
+| --- | --- |
+| `src/` | The game: `rooms/deep.inc` is the game itself, `cart_fixed.inc` the routines that reach the level in cartridge RAM |
+| `kit/` | A copy of the lab kit (from `atari-lab-kit`), which gives the 96 by 80 picture, the text, the menu and the frame. Never edit it here |
+| `tools/mkdata.py` | The level, messages, status line and font tables |
+| `tools/screen_text.py` | Reads the screen back as text from screenshots |
+| `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
+| `m0/` | The first display experiment: 12 columns, no flicker, 8K + SuperChip |
+| `Phosphor Deep Spec.md` | The design, the decisions, and what is still open |
+
+## Credits
+
+The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). The 96 by 80 picture and the lab kit come from [B3/S23](https://github.com/retroverse-studios/b3s23) and [Hands-on AI Lab](https://github.com/retroverse-studios/hands-on-ai-lab), through [atari-lab-kit](https://github.com/retroverse-studios/atari-lab-kit).
+
+The code, the tools that check it and the documents were written with generative AI under Michael Borck's direction.
+
+## Licence
+
+MIT (`LICENSE`).

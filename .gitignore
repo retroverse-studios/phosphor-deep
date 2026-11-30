@@ -1,0 +1,9 @@
+build/
+__pycache__/
+*.pyc
+._*
+.DS_Store
+m0/*.bin
+m0/*.lst
+m0/*.sym
+m0/*.png

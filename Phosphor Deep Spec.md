@@ -1,0 +1,252 @@
+# Phosphor Deep: Spec
+
+*A roguelike for the Atari 2600.*
+
+Nov 30, 2026 · @Michael Borck
+
+This is the spec for Phosphor Deep, a turn-based, terminal-style roguelike written in 6502 assembly for the Atari 2600, drawing 12-column text cells with the 48-pixel sprite technique. It is feasible but tight, and the make-or-break risk is the display kernel, so the first milestone is a kernel proof before any game code.
+
+## Decisions (Nov 30, 2026)
+
+These override the sections below where they disagree.
+
+**Reopened the same day.** M0 showed that 12 columns is about one room at a time, which plays like a flip-screen dungeon, not Rogue. M0c rebuilt the screen on the lab kit (from ai-on-the-2600): a 96x80 picture in cartridge RAM, 24 characters by 13 lines, any character anywhere, 30 Hz flicker, a 3E cartridge with no ARM. A whole level fits on one screen. The cartridge choice below (8K F8SC) stands only if 12 columns is chosen after all. M0c lives in src/ (build with `make`, play with `make run`); M0 stays in m0/.
+
+- **Cartridge: 8K F8 with SuperChip** (8K ROM, 128 bytes extra RAM, no ARM). 16K F6SC is the fallback if ROM runs out. E7 and 3E+ are dropped.
+- **Kernel: pair tables, no pixel buffer.** Every pair of glyphs is pre-drawn in ROM. Each text row is the classic 6-pointer score loop, with pointers set during the 2 blank lines between rows. The same kernel sits at the same address in both banks, so switching bank between rows switches glyph set: bank 1 = map glyphs, bank 0 = status digits and messages.
+- **Screen: 16 rows x 12 columns.** 1 message row, 13 map rows, 2 status rows. 3x5 glyphs, each glyph row 2 scanlines tall. Colour per row, set at runtime.
+- **Map storage: Rogue's own structure.** Room rectangles and corridors rebuilt from the level seed, no 32x24 tile array. Rooms are sized to fit the window.
+- **Fog: lit rooms.** A room is revealed whole when entered (1 bit per room); a corridor is revealed as you walk it (1 bit per corridor).
+- **Text: pre-drawn messages.** No letter font in ROM; tools/mkfont.py draws each 12-character message into a 30-byte bitmap.
+- **Glyph limit: 16 per set, 252 pairs.** Four self-pairs are left out (@@, >>, DD, ++). Map set: blank . # - | + > @ $ ! ) [ r k o D.
+- **Feedback for depth:** map colour shifts green to amber to red as you descend; a falling stairs jingle, one note lower per level; heartbeat tick at low HP. HP is your life: permadeath, no lives, tombstone screen with depth and gold.
+- **M0 done:** m0/m0.asm builds to an 8K ROM that Stella detects as F8SC. It keeps exactly 262 lines and matches the expected picture pixel for pixel (tools/verify_m0.py).
+
+## Overview and goals
+
+- **Look:** monochrome phosphor green (or amber), tiny 3x5 glyphs, a message line and a status line, like a cheap terminal. Rough and functional, not polished.
+- **Feel:** classic Rogue/NetHack loop. One move per press, bump to attack, unknown map revealed as you walk, one-way descent through the levels.
+- **Scope:** a "microrogue": 8 to 10 levels, about 6 monster types, 4 item types, no item identification or hunger.
+- **Tech:** hand-written 6502 assembly (DASM), no batari Basic. Developed and tested in Stella, then optionally run on real hardware through a flash cart.
+- **Non-goals:** a faithful NetHack port, save games, multiplayer, sound beyond a few beeps.
+
+The first question for each section below is whether the 2600 can do it, and where it can't, the spec says what it does instead.
+
+## What the display can really do
+
+A full 96-pixel-wide glyph grid (your 96x80 idea) is not reachable with real letters, but a 12-column grid of tiny 4-pixel cells is. The 2600 has no framebuffer, so every glyph has to be fed to the video chip scanline by scanline.
+
+| Approach | Columns | Glyph size | Verdict |
+| --- | --- | --- | --- |
+| 8-pixel glyphs, 48-pixel sprite trick | 6 | 8x8 | Easy and readable, but a 6-wide map is too small to explore |
+| 4-pixel cells (3x5 font), 48-pixel sprite trick | 12 | 3x5 | **Chosen.** Readable letters, 12-column map, fully custom glyphs |
+| Asymmetric playfield only | 10 | 3x5, very chunky | Works for walls, too coarse for readable letters |
+| Playfield for walls, sprites for monsters | 40 wall cells | Not ASCII | Fallback look if the glyph kernel fails |
+
+The chosen mode uses the two player sprites repeated three times each (the "48-pixel" trick), which gives 48 individually controllable pixels per scanline. Split into 4-pixel cells, that is 12 glyphs per line. Each glyph uses 3 pixels plus 1 pixel of spacing.
+
+The 48 pixels sit in the middle of a 160-pixel line. The unused left and right margins are free for playfield decoration such as a border, and are drawn with the playfield registers.
+
+**Honest expectation:** the playfield and player registers cannot be driven to show a unique glyph in every 8-pixel slot across the full 160 pixels. 12 columns is the practical limit for readable letters. If more map width is needed, the dungeon scrolls under a 12-column window.
+
+## Hardware budget
+
+The CPU is a 6507 (a 6502 variant) at about 1.19 MHz. A stock cartridge adds nothing but ROM, so the real question is how much cartridge RAM the design needs.
+
+| Resource | Stock | Notes |
+| --- | --- | --- |
+| CPU time per frame (NTSC) | 262 lines x 76 cycles, about 19,900 cycles | The 192-line display kernel uses nearly all of its own lines |
+| Free CPU per frame | About 67 lines, roughly 5,000 cycles | Vertical blank plus overscan, where all game logic runs |
+| Console RAM | 128 bytes | Shared with the stack and all variables |
+| ROM | 4 KB unbanked | 8 KB, 16 KB and more via bank switching |
+
+**Mapper options.** The choice sets how the kernel is built, so it is decided in milestone 0.
+
+| Option | Cart RAM | Effect on the design |
+| --- | --- | --- |
+| F8SC or F6SC (SuperChip) | 128 bytes | Forces the "lookup kernel" below, where the map is read straight from a packed array during the scanline |
+| E7 (M-Network) | About 2 KB | Allows a fully pre-rendered screen buffer; much simpler kernel |
+| 3E+ | Large, flexible | Most freedom, but real-hardware support depends on the flash cart |
+
+**Recommendation:** target a mapper with roughly 1 KB or more of cart RAM and the buffered kernel, because it moves the hard work out of the timing-critical scanline loop. I have not verified exact RAM addresses or emulator support for each mapper, so confirm them in the Stella cartridge documentation before committing.
+
+## Screen layout and kernel
+
+The screen is 16 text rows of 12 columns. Each glyph pixel row is drawn on 2 scanlines, so a 5-row glyph takes 10 scanlines plus 2 blank, which is 12 scanlines per text row and 192 lines in total.
+
+```text
+row  0  |MSG LINE 1   |   message (scrolls, 12 chars)
+row  1  |MSG LINE 2   |
+row  2  |#########....|
+row  3  |#.....r...#..|
+  ...      12 x 12 map window
+row 13  |.>.....$...@.|
+row 14  |HP 14/20 D3  |   status
+row 15  |AT 4 DF 2 G12|
+```
+
+**Buffered kernel (recommended).**
+
+1. During vertical blank and overscan, a render routine turns the map window (12 x 12 tile IDs) into pixel bytes in cart RAM: 6 bytes per scanline, 60 distinct glyph lines for the map.
+2. The display kernel, one scanline at a time, reads 6 bytes from RAM through zero-page pointers and writes them to the two player graphics registers at fixed cycle counts (the standard 48-pixel loop).
+3. Rendering only runs when something changed (a turn was taken), so most frames skip it.
+
+**Lookup kernel (fallback for 128 bytes of RAM).** Pairs of 4-bit tile IDs are packed into one byte, and a 256-entry table per glyph row returns the combined 8 pixels of two adjacent glyphs. The kernel does 6 table lookups per scanline pair. This is the highest-risk code in the project because the cycle count per line is very tight.
+
+**Text rows (message and status).** These use 6-bit character codes (letters, digits, punctuation), so the pair-table trick does not apply. Text rows are pre-rendered into the same RAM buffer during vertical blank, which is cheap because there are only 4 text rows.
+
+**Colour.** Colour is per scanline, not per glyph, so each text row gets one colour: green for the map, amber for the status, white for the message. The B/W switch can drop to a single grey ramp.
+
+## Glyphs and rendering
+
+Map tiles fit in 4 bits, so there are exactly 16 map glyphs. Text uses a separate 3x5 font of about 45 characters (A-Z, 0-9, a few symbols).
+
+| ID | Glyph | Meaning | ID | Glyph | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| 0 | blank | Unknown / unseen | 8 | `)` | Weapon |
+| 1 | `.` | Floor | 9 | `[` | Armour |
+| 2 | `#` | Wall | 10 | `r` | Rat |
+| 3 | `+` | Closed door | 11 | `k` | Kobold |
+| 4 | `>` | Stairs down | 12 | `o` | Orc |
+| 5 | `@` | Player | 13 | `S` | Snake |
+| 6 | `$` | Gold | 14 | `Z` | Zombie |
+| 7 | `!` | Potion | 15 | `D` | Dragon (final boss) |
+
+Opening a door by bumping it turns it into floor (an open door needs no extra glyph). There is no up staircase because the descent is one-way.
+
+**Pipeline each turn:**
+
+1. Input handler moves the player or attacks.
+2. Monsters move or attack.
+3. Field-of-view update marks cells seen.
+4. Render: crop the 12 x 12 window around the player, substitute entity glyphs over terrain, then expand tile IDs into pixel bytes in the screen buffer.
+5. The next frames display the buffer unchanged until the next turn.
+
+## Game design
+
+The game is a descent through 8 levels to a final dragon, with permadeath and a fresh dungeon every run.
+
+**Dungeon generation.** Each level is 32 x 24 tiles, stored at 4 bits per tile (384 bytes). The generator is seeded from a frame counter sampled when the player first presses fire, so no real random source is needed.
+
+1. Divide the level into a 3 x 2 grid of cells.
+2. Place one random-sized room in each cell.
+3. Connect neighbouring rooms with L-shaped corridors, then add a door where a corridor meets a room.
+4. Place the stairs in a random room away from the start, then scatter monsters, gold and items.
+
+PRNG: an 8-bit linear feedback shift register (LFSR), about 10 bytes of code.
+
+**Fog of war.** A tile within 3 cells of the player becomes "seen". Seen tiles are remembered as terrain only, and monsters and items are shown only while in view. This needs one extra bit per tile (96 bytes).
+
+**Combat.** Bump to attack. Damage is attack minus defence plus a random 0 to 2, minimum 1. No misses, to keep the code small.
+
+| Monster | HP | Attack | Defence | Appears |
+| --- | --- | --- | --- | --- |
+| Rat `r` | 3 | 1 | 0 | Levels 1-3 |
+| Kobold `k` | 5 | 2 | 0 | Levels 1-4 |
+| Snake `S` | 6 | 3 | 1 | Levels 3-6 |
+| Orc `o` | 10 | 4 | 1 | Levels 4-7 |
+| Zombie `Z` | 16 | 4 | 2 | Levels 5-8 |
+| Dragon `D` | 40 | 7 | 3 | Level 8 only |
+
+These numbers are a starting point for playtesting, not tuned values.
+
+**Items.** Gold `$` adds to the score. A potion `!` heals 8 HP. A weapon `)` raises attack by 1, and armour `[` raises defence by 1. Items are used on pickup, so there is no inventory screen.
+
+**Win and lose.** Kill the dragon on level 8 and the game shows a win screen with the score. At 0 HP it shows a death screen with depth and score, and fire restarts.
+
+## Controls
+
+Everything works on a single joystick and the console switches, so no keyboard is needed.
+
+| Input | Action |
+| --- | --- |
+| Joystick direction | Move one tile, or attack if a monster is there; auto-repeat after a short hold (about 10 frames) |
+| Fire, no direction | Context action: take stairs if standing on them, otherwise wait one turn |
+| Fire + direction | Search the adjacent tile for hidden doors (stretch goal) |
+| Game Reset | Start a new game |
+| Game Select | Re-show the last 2 messages |
+| B/W switch | Toggle green or amber phosphor |
+| Left difficulty switch | A = monsters hit harder, B = normal |
+
+## Data and memory map
+
+The design needs about 1 KB of cart RAM, which rules out a 128-byte SuperChip for the buffered kernel and points to a roughly 2 KB mapper.
+
+| Data | Where | Bytes | Notes |
+| --- | --- | --- | --- |
+| Level tiles, 32 x 24 | Cart RAM | 384 | 4 bits per tile |
+| Seen flags | Cart RAM | 96 | 1 bit per tile |
+| Screen buffer, map rows | Cart RAM | 360 | 12 rows x 5 lines x 6 bytes |
+| Screen buffer, text rows | Cart RAM | 120 | 4 rows x 5 lines x 6 bytes |
+| Monster table | Cart RAM | 40 | 8 monsters x (x, y, type, HP, flags) |
+| Message buffer | Cart RAM | 24 | 2 lines x 12 characters |
+| Player stats, PRNG, kernel pointers, temporaries | Console RAM | Under 80 | Leaves room for the stack |
+
+**Total cart RAM: about 1,024 bytes.** If that is too much, storing terrain at 2 bits per tile (floor, wall, door, stairs) and keeping items in a short list saves about 190 bytes.
+
+**ROM (estimate, 8 KB to 16 KB).**
+
+- Glyph tables: 16 map glyphs and about 45 text glyphs at 5 bytes each, a few hundred bytes.
+- Kernel and render code: about 1 KB.
+- Generator, monster AI, combat and messages: 3 to 5 KB, with text strings the largest part.
+
+## Frame timing (NTSC)
+
+A turn-based game fits comfortably, because the heavy work runs only on frames where a turn was taken and the free budget is about 5,000 cycles per frame. These are my rough estimates, to be replaced by cycle counts from the Stella debugger.
+
+| Task | Estimated cycles | Runs |
+| --- | --- | --- |
+| Read input, update PRNG | 150 | Every frame |
+| Move player, bump checks | 300 | On a turn |
+| Move up to 8 monsters (simple chase) | 1,500 | On a turn |
+| Field of view (radius 3 square) | 800 | On a turn |
+| Crop window and render map buffer (360 bytes) | 3,000 | On a turn |
+| Render 4 text rows (120 bytes) | 1,000 | When text changes |
+| Level generation | Roughly 50,000 to 100,000 | Once per level, spread over several frames behind a "descending" screen |
+
+A full turn costs about 6,750 cycles, roughly a third over one frame's free budget, so the render step is allowed to spill into a second frame. Because the game is turn-based, nobody sees the extra frame.
+
+PAL consoles have about 312 lines, so more free time per frame and a taller screen. Target NTSC first and add PAL by changing the line counts.
+
+## Toolchain and testing
+
+- **Assembler:** DASM, the standard 2600 assembler, with the usual `vcs.h` and `macro.h` headers.
+- **Emulator and debugger:** Stella. Its debugger shows scanline, cycle count and TIA registers, which is essential for the kernel.
+- **Glyph and map editing:** a small script (Python is fine) that turns a text file of 3x5 glyph drawings into assembly `.byte` tables, so the font stays readable.
+- **Level generator prototype:** write the dungeon generator first in Python to tune room sizes, then port it to assembly with the same algorithm.
+- **Build:** a Makefile running DASM to produce a `.bin` ROM for Stella.
+- **Real hardware (optional):** a flash cartridge such as a Harmony or UnoCart. Check that your chosen mapper is supported before buying one.
+
+**Testing checklist.** Check scanline count is exactly 262 on every frame, no flicker or rolling picture, the glyph edges are clean, and the game returns correctly after each turn type (move, bump, door, stairs, death).
+
+## Milestones
+
+Each milestone ends in something you can see running in Stella, and milestone 0 decides whether the rest is worth building.
+
+1. **M0, kernel proof.** A static 12 x 16 grid of hard-coded glyphs, rock steady at 262 lines. Decide the mapper here. If this fails, fall back to the playfield-plus-sprites look.
+2. **M1, text and status.** The 3x5 font, a status line and a message line, with colour per row.
+3. **M2, map and movement.** A 32 x 24 test level, a scrolling 12 x 12 window, joystick movement, walls block, doors open.
+4. **M3, generator.** Random rooms and corridors, stairs, and a new level on descent.
+5. **M4, monsters and combat.** The monster table, simple chase AI, bump combat, death screen.
+6. **M5, items and fog.** Gold, potions, gear, field of view and remembered tiles.
+7. **M6, polish.** Win screen, title screen, B/W phosphor toggle, a few beeps, tuning of numbers.
+8. **Stretch.** PAL build, hidden doors and searching, more monster types, a high-score screen.
+
+## Risks and open questions
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| 12-column kernel timing does not fit in 76 cycles per line | Blocks the whole design | M0 proof first; fall back to the playfield-plus-sprites look |
+| Cart RAM needs exceed the chosen mapper | Forces a smaller map | Pack terrain to 2 bits; cut the map to 24 x 16 |
+| Glyphs unreadable at 3 x 5 on a real CRT | Looks bad | Test on a CRT or filter early; try a 3 x 6 font |
+| Level generation takes too long | Visible stall | Spread over frames behind a "descending" screen |
+| Flash cart does not support the chosen mapper | No real-hardware test | Check support before building around a mapper |
+
+**Open questions for you:**
+
+- Real hardware or emulator only? That decides whether the mapper must be one your flash cart supports.
+- Green, amber, or both as the phosphor colour?
+- Is a 12-column map window acceptable, or is the 6-column 8x8 glyph mode (bigger letters, smaller map) worth considering?
+- Should the dungeon be shorter (4 levels) for a first playable?
+
+The figures in this spec (cycle counts, RAM sizes, mapper details) are my estimates from general 2600 knowledge. Check them against Stella's documentation and the AtariAge programming guides before treating them as fixed.

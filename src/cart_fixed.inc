@@ -1,0 +1,96 @@
+; Phosphor Deep's routines in the fixed slice: everything that touches the level,
+; which lives in cartridge RAM bank RAM_MAP. Row y (0-10) of the level is at
+; $F000 + 32y to read, and $400 above that to write. A row never crosses a
+; page, so indexed writes are safe (KIT.md, "Things that have bitten").
+; Each routine puts the room's slice back before it returns.
+
+; MapGet: A = the tile at column X, row Y. X is kept.
+        SUBROUTINE
+MapGet  lda MapRowLo,y
+        sta wp
+        lda MapRowHi,y
+        sta wp+1
+        stx gy
+        ldy gy
+        lda #RAM_MAP
+        sta $3E
+        lda (wp),y
+        ldy curslice
+        sty $3F
+        rts
+
+; MapPut: the tile A to column X, row Y. X is kept.
+        SUBROUTINE
+MapPut  pha
+        lda MapRowLo,y
+        sta wp
+        lda MapRowHi,y
+        ora #$04                ; the write port
+        sta wp+1
+        stx gy
+        ldy gy
+        lda #RAM_MAP
+        sta $3E
+        pla
+        sta (wp),y
+        ldy curslice
+        sty $3F
+        rts
+
+; MapFetch: the 12 tiles of row Y from column X into lbuf.
+        SUBROUTINE
+MapFetch
+        stx gy
+        lda MapRowLo,y
+        clc
+        adc gy
+        sta wp
+        lda MapRowHi,y
+        sta wp+1
+        lda #RAM_MAP
+        sta $3E
+        ldy #11
+.f      lda (wp),y
+        sta lbuf,y
+        dey
+        bpl .f
+        lda curslice
+        sta $3F
+        rts
+
+; SeenRun: mark A tiles (1 or more) of row Y, from column X, as seen.
+        SUBROUTINE
+SeenRun sta gy
+        txa
+        clc
+        adc MapRowLo,y
+        sta wp
+        lda MapRowHi,y
+        sta wp+1
+        lda #RAM_MAP
+        sta $3E
+        ldy gy
+        dey
+.s      lda (wp),y
+        ora #$80
+        tax
+        lda wp+1
+        ora #$04                ; the write port
+        sta wp+1
+        txa
+        sta (wp),y
+        lda wp+1
+        and #$FB                ; back to the read port
+        sta wp+1
+        dey
+        bpl .s
+        lda curslice
+        sta $3F
+        rts
+
+MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
+         .byte <($F000+4*32),<($F000+5*32),<($F000+6*32),<($F000+7*32)
+         .byte <($F000+8*32),<($F000+9*32),<($F000+10*32)
+MapRowHi .byte >($F000+0*32),>($F000+1*32),>($F000+2*32),>($F000+3*32)
+         .byte >($F000+4*32),>($F000+5*32),>($F000+6*32),>($F000+7*32)
+         .byte >($F000+8*32),>($F000+9*32),>($F000+10*32)
