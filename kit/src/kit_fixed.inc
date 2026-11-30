@@ -52,13 +52,19 @@ Frame   lda #2
         sta TIM64T
         inc frame
 
-    IFCONST KIT_SCANLINES
-        ldx #0                  ; both sprites to the even place: the kernel moves them
-    ELSE
+    IFCONST KIT_DISPLAY_SWITCH
+        ldx #0                  ; scanlines: both sprites to the even place
+        lda flicker
+        beq .place
+    ENDIF
+    IF KIT_FLICK
         lda frame               ; both sprites to this frame's place, as B3/S23 does:
         and #1                  ; player 0 at 32 or 40, player 1 sixteen dots right of it
         tax
+    ELSE
+        ldx #0                  ; both sprites to the even place: the kernel moves them
     ENDIF
+.place
         sta WSYNC
         lda PlaceP0,x           ; 4
         sta HMP0                ; 7
@@ -128,7 +134,13 @@ HiGo    ldx #ENABL
         txs
         lda #RAM_PIC
         sta $3E
-    IFCONST KIT_SCANLINES
+    IFCONST KIT_DISPLAY_SWITCH
+        lda flicker             ; the cartridge's choice, this frame
+        beq .scan
+        jmp HiFlick
+.scan
+    ENDIF
+    IF KIT_SCAN
 ; Scanlines (KIT.md, "Scanlines, not flicker"): the top line of each row
 ; shows the even strips and the bottom line the odd strips, on every frame.
 ; The players go 8 dots right with an ordinary HMOVE at the start of the
@@ -177,8 +189,9 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         ERR
       ENDIF
         jmp HiOff               ; 2 of the line after the picture, as after HiEnd's WSYNC
-    ELSE
-        lda frame
+    ENDIF
+    IF KIT_FLICK
+HiFlick lda frame
         lsr
         bcs .odd
 HiA     sta WSYNC
@@ -201,7 +214,7 @@ HiOff   lda #0
         sta GRP0
         sta GRP1
         sta ENABL
-    IFCONST KIT_SCANLINES
+    IF KIT_SCAN
         sta HMCLR               ; HMBL is $80: the next HMOVE would move the ball
     ENDIF
         ldx #$FF

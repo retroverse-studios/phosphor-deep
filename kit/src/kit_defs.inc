@@ -28,6 +28,22 @@
         include "kit_macros.inc"
 
 SQ_SLICE        = SL_SQUARES    ; tells mul.inc to switch the tables in
+
+; The picture's kernels (KIT.md, "Scanlines, not flicker"): flicker by
+; default, scanlines with KIT_SCANLINES, both with KIT_DISPLAY_SWITCH, when
+; the variable flicker chooses each frame.
+    IFCONST KIT_DISPLAY_SWITCH
+KIT_SCAN        = 1
+KIT_FLICK       = 1
+    ELSE
+      IFCONST KIT_SCANLINES
+KIT_SCAN        = 1
+KIT_FLICK       = 0
+      ELSE
+KIT_SCAN        = 0
+KIT_FLICK       = 1
+      ENDIF
+    ENDIF
 RAM_PIC         = 0             ; the RAM bank that holds the picture
 ROOM_MENU       = 0             ; room 0 is always the menu
 
@@ -59,6 +75,9 @@ trow    ds 1                    ; text: picture row 0-74 of the characters' top
 tptr    ds 2                    ; text: the characters
 tlen    ds 1                    ; text: how many, even
 cur     ds 1                    ; the cursor's row, as the kernel counts: 79 - row. $FF: none
+    IFCONST KIT_DISPLAY_SWITCH
+flicker ds 1                    ; the picture: 0 scanlines (at power on), else flicker
+    ENDIF
 ; the multiply (src/maths/mul.inc)
 mw      ds 2
 mb      ds 1

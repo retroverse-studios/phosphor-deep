@@ -15,6 +15,7 @@ Needs dasm, Python 3 with Pillow, and Stella.
 ```
 make            build/phosphor-deep.bin, 32K, cartridge type 3E
 make run        play it in Stella
+make test       the walk and options tests
 ```
 
 | Control | What it does |
@@ -23,10 +24,13 @@ make run        play it in Stella
 | Fire | Go down the stairs, when standing on `>` |
 | RESET | A new game |
 | SELECT | Back to the title |
+| Colour switch at B/W | Pause |
 
-In Stella: arrow keys, Space for fire, F2 for RESET, F1 for SELECT.
+The title's second entry, OPTIONS, sets the display (scanlines or flicker), the sound (on or off), the phosphor (by depth, or always green, amber or white) and how fast a held stick walks (normal, fast, slow). Up and down choose, left and right change, fire goes back. The settings last until the power goes off.
 
-The picture does not flicker. Each row of dots is two scanlines: the top one shows the even 8-dot strips and the bottom one the odd strips, on every frame (the lab kit's `KIT_SCANLINES`). Each dot is one scanline tall with a dark line under it, like a terminal, and pairs of letters sit a scanline apart in turn. Prototype 1 flickered at 30 Hz instead; `m1/` is the test that compared the two.
+In Stella: arrow keys, Space for fire, F2 for RESET, F1 for SELECT, F4 for the colour switch.
+
+The picture does not flicker, unless you choose it. Each row of dots is two scanlines: the top one shows the even 8-dot strips and the bottom one the odd strips, on every frame. Each dot is one scanline tall with a dark line under it, like a terminal, and pairs of letters sit a scanline apart in turn. FLICKER in OPTIONS draws half the strips a frame instead, at 30 Hz, each dot two scanlines tall; turn on Stella's phosphor mode for it. Both come from the lab kit (`KIT_DISPLAY_SWITCH`). `m1/` is the test that compared the two.
 
 ## What is here
 
@@ -37,6 +41,7 @@ The picture does not flicker. Each row of dots is two scanlines: the top one sho
 | `tools/mkdata.py` | The level, messages, status line and font tables |
 | `tools/screen_text.py` | Reads the screen back as text from screenshots |
 | `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
+| `tests/options.py` | The options page, and what each setting does in the game, pause included |
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
 | `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |
 | `m0/` | The first display experiment: 12 columns, no flicker, 8K + SuperChip |

@@ -32,6 +32,7 @@ DeepInit
         sta GOLD+1
         sta SNDT
         sta AUDV0
+        sta PAUSED
         lda #MSG_WELCOME
         sta MSG
 ; NewLevel: load the level again and redraw everything. Also the descent.
@@ -53,13 +54,19 @@ NewLevel
         lda #START_Y
         sta PY
         ldx DEPTH
-        lda DepthCol,x          ; the phosphor changes as you go down
-        sta COLUP0
+        lda DepthCol,x          ; the phosphor changes as you go down,
+        ldy OPT_PHOS            ; unless the options fix its colour
+        beq .col
+        lda FixedCol,y
+.col    sta COLUP0
         sta COLUP1
         rts
 
 ; Index: depth 0-9. Green, then amber, then red.
 DepthCol .byte $CA,$CA,$CA,$C8,$2A,$2A,$28,$46,$44,$42
+; Index: OPT_PHOS 1-3, green, amber, white.
+FixedCol = * - 1
+        .byte $CA,$2A,$0E
 
 ; ---------------------------------------------------------------- the frame's work
 ; A = 0 in the first spell (input is fresh), 1 in the second.
@@ -80,6 +87,8 @@ DeepWork
         jmp .units
 .play   lda rt1
         bne .units
+        jsr Pause
+        bcs .units              ; paused: no sound, no input, only drawing
         jsr SoundTick
         jsr Input
 .units  lda PENDLIGHT           ; lighting a room comes first, a row a unit
@@ -138,15 +147,48 @@ Input   lda btnNew
 .held   lda joyNew
         and #$F0
         beq .rep
-        lda #14                 ; first step at once, then repeat after 14 frames
+        ldx OPT_WALK            ; first step at once, then repeat after a wait
+        lda WalkFirst,x
         sta REPEAT
         jmp Step
 .rep    dec REPEAT
         bne .x
-        lda #6                  ; and every 6 frames after that
+        ldx OPT_WALK            ; and every few frames after that
+        lda WalkNext,x
         sta REPEAT
         jmp Step
 .x      rts
+
+; A held stick, by OPT_WALK (normal, fast, slow): frames to the first
+; repeat, and between repeats.
+WalkFirst .byte 14, 10, 20
+WalkNext  .byte 6, 3, 10
+
+; Pause: the colour switch at B/W pauses the game. Carry set while paused.
+; The message line says so; going back to colour clears it.
+        SUBROUTINE
+Pause   lda SWCHB
+        and #$08                ; 0: B/W
+        bne .go
+        lda PAUSED
+        bne .still
+        lda #1
+        sta PAUSED
+        lda #0                  ; stop any note
+        sta SNDT
+        sta AUDV0
+        lda #MSG_PAUSED
+        jsr SetMsg
+.still  sec
+        rts
+.go     lda PAUSED
+        beq .run
+        lda #0
+        sta PAUSED
+        lda #MSG_NONE
+        jsr SetMsg
+.run    clc
+        rts
 
 ; Step: one move in the direction held (diagonals too, as in Rogue).
         SUBROUTINE
@@ -581,6 +623,8 @@ BitTab  .byte 1, 2, 4, 8, 16, 32, 64, 128
 ; A note: AUDC, AUDF (plus SNDOFF), frames. A length of 0 ends the sound.
         SUBROUTINE
 SoundStart
+        lda OPT_SOUND           ; sound off: no note starts
+        bne .x
         stx SNDI
         lda #1
         sta SNDT

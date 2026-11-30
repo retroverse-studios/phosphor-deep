@@ -9,5 +9,5 @@ HelpDeep
         .byte "FIRE: TAKE THE STAIRS   "
         .byte "RESET: START AGAIN      "
         .byte "SELECT: TITLE           "
-        .byte "                        "
+        .byte "B/W: PAUSE              "
         .byte "                        "

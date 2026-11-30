@@ -110,6 +110,14 @@ def main():
         Image.open(ROOT / f"build/phosphor-deep-f{n}.png").convert("RGB").save(OUT / f"{name}.png", optimize=True)
         print(f"{name}: frame {n}")
 
+    # the options page, the phosphor set to amber
+    args = ["node", str(CHECK), str(ROM), "--cart", "3E", "--frames", "260", "--shots", "250",
+            "--tap", "down@50", "--tap", "fire@80", "--tap", "down@140", "--tap", "down@170",
+            "--tap", "right@200", "--tap", "right@230"]
+    subprocess.run(args, capture_output=True, text=True)
+    Image.open(ROOT / "build/phosphor-deep-f250.png").convert("RGB").save(OUT / "options.png", optimize=True)
+    print("options: frame 250")
+
 
 if __name__ == "__main__":
     main()

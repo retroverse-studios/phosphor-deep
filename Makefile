@@ -48,4 +48,8 @@ m1: $(M1)
 run-m1: $(M1)
 	stella -pp NO $(M1)
 
-.PHONY: all run m1 run-m1
+test: $(ROM)
+	$(PY) tests/options.py
+	$(PY) tests/walk.py R R U R R R R R R
+
+.PHONY: all run test m1 run-m1

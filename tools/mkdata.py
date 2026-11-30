@@ -58,6 +58,7 @@ MESSAGES = [
     "STAIRS. FIRE TO DESCEND.",
     "YOU GO DOWN THE STAIRS.",
     "YOU FEEL BETTER.",
+    "PAUSED. B/W TO COLOUR.",
 ]
 # Status line. Digits come from BCD variables: a,b = HP, c,d = max HP,
 # e-h = gold, i = depth.
@@ -119,7 +120,7 @@ def write_data(out):
     for i, m in enumerate(MESSAGES):
         assert len(m) <= 24, m
         lines.append(f'Msg{i}    .byte "{m.ljust(24)}"')
-    lines.append("MSG_WELCOME = 0\nMSG_NONE = 1\nMSG_GOLD = 2\nMSG_STAIRS = 3\nMSG_DOWN = 4\nMSG_HEAL = 5")
+    lines.append("MSG_WELCOME = 0\nMSG_NONE = 1\nMSG_GOLD = 2\nMSG_STAIRS = 3\nMSG_DOWN = 4\nMSG_HEAL = 5\nMSG_PAUSED = 6")
     assert len(STATUS) == 24
     lines.append("; status line: a byte under 16 is a digit placeholder (StatDigit)")
     lines.append("StatusT .byte " + ",".join(str(PLACE.get(c, ord(c))) for c in STATUS))

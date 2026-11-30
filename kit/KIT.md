@@ -153,6 +153,8 @@ What a cartridge with scanlines must know:
 - The missiles move 8 dots left for every row the kit draws, because their `HMxx` are 0. Nothing in the kit uses them; a room's kernel that does must place them every frame.
 - A room's own kernel works as before (below), and must leave the players where it found them, in the even place.
 
+**Both, chosen while it runs.** A cartridge that defines `KIT_DISPLAY_SWITCH` instead gets both kernels and a kit variable, `flicker`: 0 (at power on) draws scanlines, anything else flicker, from the next frame. A settings page can offer the choice; flicker gives solid letters two scanlines tall, which some prefer on a television or with an emulator's phosphor blending. It costs the fixed slice about 160 bytes more than flicker alone, some of it padding that keeps the scanline loop inside a page. `make -C example test-display-switch` checks it.
+
 `make -C example test-scanlines` runs the example's test on a scanline build, then plays both builds in the checker and compares the screens dot for dot: one scanline frame against two flicker frames.
 
 ## A kernel of your own

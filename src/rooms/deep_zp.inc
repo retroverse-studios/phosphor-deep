@@ -12,6 +12,7 @@ LIT     ds 1                    ; rooms lit, one bit each
 PENDLIGHT ds 1                  ; a room to light ($FF: none)
 DIRTY   ds 4                    ; half lines to redraw: half line n = line*2 + half
 COMPOSED ds 1                   ; the half line waiting in lbuf ($FF: none)
+PAUSED  ds 1                    ; 1 while the colour switch is at B/W
 REPEAT  ds 1                    ; frames until a held stick moves again
 SNDT    ds 1                    ; frames left of the note playing (0: quiet)
 SNDI    ds 1                    ; the next note

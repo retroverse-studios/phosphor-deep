@@ -9,22 +9,36 @@ SL_MENU         = 0
 SL_SQUARES      = 1             ; the kit's multiply tables (the kit needs them)
 SL_DATA         = 2             ; help pages
 SL_DEEP         = 3             ; the game
-KIT_SCANLINES   = 1             ; the whole picture every frame, no flicker (KIT.md)
+SL_OPTS         = 4             ; the options page
+KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 
         include "kit_defs.inc"
 
-NITEMS          = 1
+NITEMS          = 2
 ROOM_DEEP       = 1
+ROOM_OPTS       = 2
 HELP_DEEP       = 0
 RAM_MAP         = 1             ; cartridge RAM bank holding the level
 
+; The settings, which every room keeps: the kit clears no room's variables,
+; and these come before all of them. 0 at power on is the default. The
+; display's setting is the kit's own variable, flicker.
         org ROOMZP
+OPT_SOUND       ds 1            ; 0 on, 1 off
+OPT_PHOS        ds 1            ; the phosphor: 0 by depth, 1 green, 2 amber, 3 white
+OPT_WALK        ds 1            ; a held stick: 0 normal, 1 fast, 2 slow
+CARTZP                          ; the rooms' own variables, laid over one another
+
+        org CARTZP
         include "kit_menu_zp.inc"
 MENUZP_END
-        org ROOMZP
+        org CARTZP
         include "rooms/deep_zp.inc"
 DEEPZP_END
-        IF MENUZP_END > $F4 || DEEPZP_END > $F4
+        org CARTZP
+        include "rooms/opts_zp.inc"
+OPTSZP_END
+        IF MENUZP_END > $F4 || DEEPZP_END > $F4 || OPTSZP_END > $F4
             ECHO "a room's variables leave under 12 bytes for the stack"
             ERR
         ENDIF
@@ -49,8 +63,13 @@ ZPEND   = DEEPZP_END
         include "rooms/deep.inc"
         ECHO "slice 3, game:", [$F800 - *]d, "bytes free"
 
-        org 4 * $800
+        org SL_OPTS * $800
         rorg $F000
-        ds (SLICES - 5) * $800, $FF
+        include "rooms/opts.inc"
+        ECHO "slice 4, options:", [$F800 - *]d, "bytes free"
+
+        org 5 * $800
+        rorg $F000
+        ds (SLICES - 6) * $800, $FF
 
         include "kit_fixed.inc"

@@ -21,6 +21,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 #bar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;padding:.6rem .5rem .3rem}
 #bar button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.3rem .7rem;font:inherit;cursor:pointer}
 #bar button:hover{border-color:var(--glow);color:var(--glow)}
+#bar button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
 #keys{color:var(--dim);font-size:.9em;text-align:center;padding:.2rem .6rem .6rem;max-width:60rem}
 #keys b{color:var(--body);font-weight:normal}
 #note{color:var(--red);min-height:1.2em;text-align:center}
@@ -34,12 +35,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 <div id="bar">
   <button id="reset" title="The console's RESET switch: a new game from the first level">RESET</button>
   <button id="select" title="The console's SELECT switch: back to the title">SELECT</button>
+  <button id="pause" aria-pressed="false" title="The console's colour switch: B/W pauses the game">PAUSE</button>
   <button id="full">Full screen</button>
 </div>
 <p id="note"></p>
 <p id="keys">
   Click the picture first. The <b>arrow keys</b> (or <b>W</b>, <b>A</b>, <b>S</b>, <b>D</b>) walk one square at a time; hold one to keep walking.
   Hold two at once to walk diagonally, but never through a doorway. <b>Space</b> is the fire button: it starts the game, and on <b>&gt;</b> it takes you down the stairs.
+  On the title, <b>OPTIONS</b> chooses scanlines or flicker, sound, the phosphor's colour and how fast a held stick walks. <b>PAUSE</b> is the console's colour switch.
   <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>Enter</b> is full screen. A gamepad works too.
 </p>
 
@@ -47,9 +50,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 <script>
 (function () {
   'use strict';
-  var ROM = '../downloads/phosphor-deep-prototype-2.bin';
+  var ROM = '../downloads/phosphor-deep-prototype-3.bin';
   var box = document.getElementById('box'), canvas = document.getElementById('screen');
   var power = document.getElementById('power'), note = document.getElementById('note');
+  var pause = document.getElementById('pause');
   var st = null, panel = null;
 
   function hold(sw) {                      // a console switch pressed for a moment
@@ -72,7 +76,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
         gamma: 1,
         scalingMode: S.ScalingMode.qis,
         tvEmulation: S.TvEmulation.composite,
-        phosphorLevel: 0,                // the picture is whole on every frame: nothing to blend
+        phosphorLevel: 0.5,              // nothing to blend for scanlines (every frame is whole); with flicker, chosen in OPTIONS, it joins the two halves
         scanlineLevel: 0
       });
       await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
@@ -92,6 +96,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
   power.addEventListener('click', start);
   document.getElementById('reset').addEventListener('click', function () { hold(panel && panel.reset()); });
   document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
+  pause.addEventListener('click', function () {   // flip the colour switch; the cartridge pauses on B/W
+    if (!panel) return;
+    var sw = panel.color();
+    sw.toggle(!sw.read());
+    pause.setAttribute('aria-pressed', pause.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    canvas.focus();
+  });
   document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
   // the keys that play should not scroll the page
   window.addEventListener('keydown', function (e) {

@@ -14,6 +14,8 @@ These override the sections below where they disagree.
 
 **Flicker settled (2026-11-30).** M1 (`m1/`) drew the same screen two ways: the kit's 30 Hz flicker, and scanlines (each row's top scanline shows the even 8-dot strips, its bottom scanline the odd ones, every frame, the sprites moved 8 dots right by an ordinary HMOVE and back by a cycle-73 one). Scanlines won: no flicker, and the scanline texture adds to the terminal feel. The lab kit now has it as `KIT_SCANLINES` (kit 22e47a3), and the game uses it from prototype 2.
 
+**Options (prototype 3).** The title's second entry is an options page: display (scanlines or flicker, the kit's `KIT_DISPLAY_SWITCH`), sound on or off, the phosphor (by depth, or fixed green, amber or white) and walk speed (normal 14/6 frames, fast 10/3, slow 20/10). The colour switch at B/W pauses. Settings live in zero page ahead of the rooms' variables and last until power off; a SaveKey is not worth it yet.
+
 - **Cartridge: 8K F8 with SuperChip** (8K ROM, 128 bytes extra RAM, no ARM). 16K F6SC is the fallback if ROM runs out. E7 and 3E+ are dropped.
 - **Kernel: pair tables, no pixel buffer.** Every pair of glyphs is pre-drawn in ROM. Each text row is the classic 6-pointer score loop, with pointers set during the 2 blank lines between rows. The same kernel sits at the same address in both banks, so switching bank between rows switches glyph set: bank 1 = map glyphs, bank 0 = status digits and messages.
 - **Screen: 16 rows x 12 columns.** 1 message row, 13 map rows, 2 status rows. 3x5 glyphs, each glyph row 2 scanlines tall. Colour per row, set at runtime.
