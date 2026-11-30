@@ -10,6 +10,7 @@ SL_SQUARES      = 1             ; the kit's multiply tables (the kit needs them)
 SL_DATA         = 2             ; help pages
 SL_DEEP         = 3             ; the game
 SL_OPTS         = 4             ; the options page
+SL_GEN          = 5             ; the dungeon generator
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 
         include "kit_defs.inc"
@@ -27,6 +28,7 @@ RAM_MAP         = 1             ; cartridge RAM bank holding the level
 OPT_SOUND       ds 1            ; 0 on, 1 off
 OPT_PHOS        ds 1            ; the phosphor: 0 by depth, 1 green, 2 amber, 3 white
 OPT_WALK        ds 1            ; a held stick: 0 normal, 1 fast, 2 slow
+RNG             ds 2            ; the random numbers (gen.inc), kept from game to game
 CARTZP                          ; the rooms' own variables, laid over one another
 
         org CARTZP
@@ -68,8 +70,13 @@ ZPEND   = DEEPZP_END
         include "rooms/opts.inc"
         ECHO "slice 4, options:", [$F800 - *]d, "bytes free"
 
-        org 5 * $800
+        org SL_GEN * $800
         rorg $F000
-        ds (SLICES - 6) * $800, $FF
+        include "rooms/gen.inc"
+        ECHO "slice 5, generator:", [$F800 - *]d, "bytes free"
+
+        org 6 * $800
+        rorg $F000
+        ds (SLICES - 7) * $800, $FF
 
         include "kit_fixed.inc"

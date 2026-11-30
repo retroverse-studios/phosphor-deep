@@ -5,8 +5,9 @@
 
 In the kit's cycle-exact 6507 (kit/tools/labtest.py): the page's text, each
 setting changing and going round, fire back to the title, then in the game
-the walk speed (the frames between steps of a held stick), sound off (no
-note on a bump), sound on again, and the B/W switch pausing. In the
+(its level made from the seed it reports, by tools/gen.py) the walk speed
+(the frames between steps of a held stick), sound off (no note on a bump),
+sound on again, and the B/W switch pausing. In the
 atari-2600 checker, the screens: flicker shows half the strips a frame and
 both frames together read right, and the amber phosphor reaches the game.
 """
@@ -22,6 +23,8 @@ sys.path.insert(0, str(ROOT / "kit" / "tools"))
 sys.path.insert(0, str(ROOT / "tools"))
 from labtest import Lab, report        # noqa: E402
 from make_font import G                # noqa: E402
+import gen                             # noqa: E402
+import mkdata                          # noqa: E402
 import screen_text                     # noqa: E402
 
 G = dict(G)
@@ -38,6 +41,23 @@ def line(lab, n):
 
 def settings(lab):
     return [lab.z("flicker"), lab.z("OPT_SOUND"), lab.z("OPT_PHOS"), lab.z("OPT_WALK")]
+
+
+def put(lab, x, y):
+    """Put the player at x, y (a test's shortcut: the screen is not redrawn)."""
+    lab.m.ram[lab.sym["PX"] & 0x7F] = x
+    lab.m.ram[lab.sym["PY"] & 0x7F] = y
+
+
+def straight(lev):
+    """A tile and a direction with four steps on passable tiles ahead."""
+    ok = {i for i, (m, _) in enumerate(mkdata.TERRAIN) if m in mkdata.PASSABLE}
+    for y in range(gen.H):
+        for x in range(gen.W):
+            for d, (dx, dy) in (("R", (1, 0)), ("L", (-1, 0)), ("D", (0, 1)), ("U", (0, -1))):
+                if all(0 <= x + k * dx < gen.W and 0 <= y + k * dy < gen.H
+                       and lev.tiles[y + k * dy][x + k * dx] & 15 in ok for k in range(5)):
+                    return x, y, d
 
 
 def steps(lab, stick, frames):
@@ -104,25 +124,27 @@ def in_lab(r):
     lab.frames(60)
     r.append((lab.z("room") == ROOM_DEEP and settings(lab) == [0, 1, 2, 1], "into the game, the settings kept"))
 
-    moved = steps(lab, "D", 40)                          # down the door and corridor: 4 steps
+    lev = gen.Level(lab.z("LSEED") | lab.z("LSEED", 1) << 8)
+    x, y, d = straight(lev)                              # somewhere with 4 steps ahead
+    put(lab, x, y)
+    moved = steps(lab, d, 40)
     gaps = [b - a for a, b in zip(moved, moved[1:])]
     r.append((gaps == [10, 3, 3], f"walk FAST: a held stick steps at frames {moved}, gaps {gaps} (want 10, 3, 3)"))
-    for _ in range(4):
-        lab.press("U")
-    r.append(((lab.z("PX"), lab.z("PY")) == (2, 2), "back to the start"))
-    r.append((notes(lab, ["R", "R", "R"]) == [], "sound OFF: bumping the wall plays nothing"))
+    x0, y0, x1, y1 = lev.rooms[lev.start_room]
+    put(lab, x0 + 1, y0 + 1)                             # under the start room's top wall
+    r.append((notes(lab, ["U", "U", "U"]) == [], "sound OFF: bumping the wall plays nothing"))
     lab.m.ram[lab.sym["OPT_SOUND"] & 0x7F] = 0
-    played = notes(lab, ["R"])
+    played = notes(lab, ["U"])
     r.append((played and set(played) == {6}, f"sound ON again: the bump's note, volume {sorted(set(played))}"))
 
     for _ in range(3):
         lab.run.frame(bw=True)
     paused = lab.z("PAUSED") == 1 and lab.z("MSG") == lab.sym.get("MSG_PAUSED", 6)
     for _ in range(30):
-        lab.run.frame(bw=True, stick="L")
+        lab.run.frame(bw=True, stick="D")                # down: into the room, if not paused
     for _ in range(20):
         lab.run.frame(bw=True)
-    r.append((paused and lab.z("PX") == 4 and line(lab, 0).startswith("PAUSED. B/W TO COLOUR."),
+    r.append((paused and lab.z("PY") == y0 + 1 and line(lab, 0).startswith("PAUSED. B/W TO COLOUR."),
               f"B/W pauses: the message {line(lab, 0).rstrip()!r}, and a held stick does nothing"))
     lab.frames(5)
     r.append((lab.z("PAUSED") == 0 and line(lab, 0).strip() == "", "colour again: the game goes on, the message gone"))

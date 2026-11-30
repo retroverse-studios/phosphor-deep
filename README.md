@@ -6,7 +6,7 @@
 
 A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, and the screen turns from green to amber to red as you go deeper.
 
-**Status, 2026-11-30: prototype (M0c).** One hand-made level that repeats on every floor, movement, lit rooms, gold, a potion, stairs, a status line and messages. No monsters, combat or random levels yet.
+**Status, 2026-11-30: prototype 4 (M3).** A new random level on every floor: six rooms joined by corridors, the stairs somewhere in the other half of the map, gold and sometimes a potion. Movement, lit rooms, a status line, messages, and an options page. No monsters or combat yet.
 
 ## Build and play
 
@@ -15,7 +15,7 @@ Needs dasm, Python 3 with Pillow, and Stella.
 ```
 make            build/phosphor-deep.bin, 32K, cartridge type 3E
 make run        play it in Stella
-make test       the walk and options tests
+make test       the level and options tests
 ```
 
 | Control | What it does |
@@ -38,9 +38,12 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | --- | --- |
 | `src/` | The game: `rooms/deep.inc` is the game itself, `cart_fixed.inc` the routines that reach the level in cartridge RAM |
 | `kit/` | A copy of the lab kit (from `atari-lab-kit`), which gives the 96 by 80 picture, the text, the menu and the frame. Never edit it here |
-| `tools/mkdata.py` | The level, messages, status line and font tables |
+| `src/rooms/gen.inc` | The dungeon generator, in a slice of its own |
+| `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED` prints a level |
+| `tools/mkdata.py` | The terrain, messages, status line and font tables |
 | `tools/screen_text.py` | Reads the screen back as text from screenshots |
 | `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
+| `tests/levels.py` | Every seed's level can be walked to the stairs; the cartridge's levels match the model tile for tile |
 | `tests/options.py` | The options page, and what each setting does in the game, pause included |
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
 | `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |

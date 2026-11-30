@@ -88,6 +88,17 @@ SeenRun sta gy
         sta $3F
         rts
 
+; GenCall: the generator's next unit (gen.inc), in its own slice, from the
+; game's.
+GenCall lda #SL_GEN
+        sta curslice
+        sta $3F
+        jsr GenUnit
+        lda #SL_DEEP
+        sta curslice
+        sta $3F
+        rts
+
 MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
          .byte <($F000+4*32),<($F000+5*32),<($F000+6*32),<($F000+7*32)
          .byte <($F000+8*32),<($F000+9*32),<($F000+10*32)

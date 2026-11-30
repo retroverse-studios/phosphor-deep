@@ -49,6 +49,7 @@ run-m1: $(M1)
 	stella -pp NO $(M1)
 
 test: $(ROM)
+	$(PY) tests/levels.py
 	$(PY) tests/options.py
 	$(PY) tests/walk.py R R U R R R R R R
 

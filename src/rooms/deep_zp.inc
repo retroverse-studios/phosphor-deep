@@ -1,6 +1,16 @@
 ; The game's variables (zero page, from ROOMZP).
-RST     ds 1                    ; 0 = loading the level, 1 = playing
-RLOAD   ds 1                    ; the next level row to load
+RST     ds 1                    ; 0 = making the level, 1 = playing
+GSTEP   ds 1                    ; making the level: the kind of unit (gen.inc)
+GI      ds 1                    ; and which of them
+GROW    ds 1                    ; the room row being drawn
+LSEED   ds 2                    ; the random numbers the level was made from
+DOWNM   ds 1                    ; bit c: column c's rooms are joined top to bottom
+SROOM   ds 1                    ; the start's room
+TROOM   ds 1                    ; the stairs' room
+RoomX0  ds 6                    ; the rooms, walls included
+RoomY0  ds 6
+RoomX1  ds 6
+RoomY1  ds 6
 PX      ds 1                    ; the player, column 0-23
 PY      ds 1                    ; and row 0-10
 HP      ds 1                    ; BCD

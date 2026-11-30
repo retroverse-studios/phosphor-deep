@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Check the cartridge's dungeon generator against its model, tools/gen.py.
+
+    python3 tests/levels.py [DESCENTS]      (after make; 40 by default)
+
+First the model alone: every one of the 65,535 seeds makes a level that can
+be walked from the start to the stairs, with one door or more in every
+room. Then the cartridge, in the kit's cycle-exact 6507
+(kit/tools/labtest.py): start a game, and on each level read the seed it
+was made from (LSEED), make the same level in the model, and compare every
+tile in cartridge RAM, the rooms, and where the player starts. On the first
+levels the screen too: the start's room lit, the tiles round the player,
+nothing else. Then put the player on the stairs and press fire, for the
+next level. Each kind of generator unit is timed against the ticks the
+game asks for it (GenTicks).
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "kit" / "tools"))
+sys.path.insert(0, str(ROOT / "tools"))
+from labtest import Lab, report        # noqa: E402
+from make_font import G                # noqa: E402
+import gen                             # noqa: E402
+import mkdata                          # noqa: E402
+
+G = dict(G)
+G["\\"] = [".#.", ".#.", ".#.", ".#.", ".#."]
+ROM, SYM = ROOT / "build/phosphor-deep.bin", ROOT / "build/phosphor-deep.sym"
+RAM_MAP = 1
+SCREEN_LEVELS = 3        # levels whose screen is checked too
+
+
+def model_check(r):
+    bad = [s for s in range(1, 65536) if gen.Level(s).problems()]
+    r.append((not bad, f"the model: all 65,535 seeds make a level walkable from start to stairs"
+              + (f"; NOT {len(bad)}, e.g. seed {bad[0]}: {gen.Level(bad[0]).problems()[:2]}" if bad else "")))
+
+
+def timed(lab):
+    """Time each GenCall, by GSTEP at its start, and Reveal as GSTEP 5:
+    {gstep: longest cycles}."""
+    m, sym = lab.m, lab.sym
+    call, gstep, reveal = sym["GenCall"], sym["GSTEP"] & 0x7F, sym["Reveal"]
+    longest, open_ = {}, []
+    step = m.step
+
+    def profiled():
+        if m.pc == call:
+            open_.append((m.ram[gstep], m.clk, m.sp))
+        elif m.pc == reveal and m.e3slice == 3:
+            open_.append((5, m.clk, m.sp))
+        step()
+        while open_ and m.sp > open_[-1][2]:
+            g, start, _ = open_.pop()
+            longest[g] = max(longest.get(g, 0), m.clk - start)
+
+    m.step = profiled
+    return longest
+
+
+def until_made(lab, most=120):
+    for n in range(most):
+        if lab.z("RST") == 1:
+            return n
+        lab.frame()
+    return None
+
+
+def view(lev, px, py):
+    """The 11 level lines the screen should show: the start's room lit and
+    the tiles round the player seen."""
+    seen = set()
+    x0, y0, x1, y1 = lev.rooms[lev.start_room]
+    seen |= {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+    seen |= {(px + dx, py + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    rows = []
+    for y in range(gen.H):
+        s = "".join(mkdata.TERRAIN[lev.tiles[y][x] & 15][0] if (x, y) in seen else " " for x in range(gen.W))
+        if y == py:
+            s = s[:px] + "@" + s[px + 1:]
+        rows.append(s)
+    return rows
+
+
+def lab_check(r, descents):
+    lab = Lab(str(ROM), str(SYM))
+    longest = timed(lab)
+    lab.frames(40)
+    lab.press(fire=True)                                 # the title's first entry: the game
+    sym = lab.sym
+    made, mismatches, frames = 0, [], []
+    for level in range(descents):
+        n = until_made(lab)
+        if n is None:
+            r.append((False, f"level {level + 1}: never finished"))
+            break
+        frames.append(n)
+        seed = lab.z("LSEED") | lab.z("LSEED", 1) << 8
+        lev = gen.Level(seed)
+        ram = lab.m.e3ram[RAM_MAP]
+        tiles = [[ram[32 * y + x] & 0x7F for x in range(gen.W)] for y in range(gen.H)]
+        rooms = [tuple(lab.z(t, i) for t in ("RoomX0", "RoomY0", "RoomX1", "RoomY1")) for i in range(6)]
+        where = (lab.z("PX"), lab.z("PY"))
+        if tiles != lev.tiles or rooms != lev.rooms or where != lev.start:
+            mismatches.append((level + 1, seed, tiles != lev.tiles, rooms != lev.rooms, where, lev.start))
+            if len(mismatches) == 1:
+                print(f"level {level + 1}, seed {seed:#06x}: the model")
+                print("\n".join(lev.text()))
+                print("the cartridge")
+                print("\n".join("".join(mkdata.TERRAIN[t & 15][0] for t in row) for row in tiles))
+        made += 1
+        if level < SCREEN_LEVELS:
+            lab.frames(90)                               # time to draw the screen
+            got = [lab.text(6 * (1 + y), G).replace("\\", "|") for y in range(gen.H)]
+            want = view(lev, *lev.start)
+            msg = lab.text(0, G).rstrip()
+            want_msg = "WELCOME, ADVENTURER!" if level == 0 else "YOU GO DOWN THE STAIRS."
+            r.append((got == want and msg == want_msg,
+                      f"level {level + 1} (seed {seed:#06x}) on screen: the start's room and round the player, "
+                      f"message {msg!r}" + ("" if got == want else
+                                             "\n" + "\n".join(f"        |{g}|  |{w}|" for g, w in zip(got, want)))))
+        sx, sy = next((x, y) for y in range(gen.H) for x in range(gen.W) if lev.tiles[y][x] & 15 == gen.T_STAIRS)
+        lab.m.ram[sym["PX"] & 0x7F] = sx                 # onto the stairs, and down
+        lab.m.ram[sym["PY"] & 0x7F] = sy
+        lab.press(fire=True)
+    r.append((made == descents and not mismatches,
+              f"{made} levels, each the model's tile for tile, rooms and start included"
+              + (f"; NOT {mismatches[:3]}" if mismatches else "")))
+    r.append((lab.z("DEPTH") == 9, f"the depth stops at 9: DLVL {lab.z('DEPTH'):x}"))
+    if frames:
+        r.append((max(frames) <= 40, f"a level takes {min(frames)}-{max(frames)} frames to make"))
+    table = sym["GenTicks"]
+    want = [lab.rom[3 * 0x800 + (table - 0xF000) + g] for g in range(6)]
+    names = ["plan a room", "clear a row", "draw a room row", "a corridor", "stairs, start, things",
+             "Reveal, the level made"]
+    for g in range(6):
+        need = longest.get(g, 0) / 64
+        r.append((need + 2 <= want[g], f"unit {g} ({names[g]}): {need:.1f} ticks at most, asks for {want[g]}"))
+    lab.finish(r)
+
+
+def main():
+    descents = int(sys.argv[1]) if len(sys.argv) > 1 else 40
+    r = []
+    model_check(r)
+    lab_check(r, descents)
+    report(r)
+
+
+if __name__ == "__main__":
+    main()

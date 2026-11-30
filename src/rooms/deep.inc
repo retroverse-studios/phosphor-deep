@@ -12,7 +12,6 @@
 ; is how corridors appear.
 
 COMPOSE_TICKS   = 16
-LOAD_TICKS      = 38
 LIGHT_TICKS     = 14
 
 SND_BUMP        = 0
@@ -35,11 +34,24 @@ DeepInit
         sta PAUSED
         lda #MSG_WELCOME
         sta MSG
-; NewLevel: load the level again and redraw everything. Also the descent.
+; NewLevel: make a level and redraw everything. Also the descent.
+; The frame it starts on is stirred into the random numbers, so the time
+; the player takes changes the next level.
 NewLevel
+        lda RNG
+        eor frame
+        sta RNG
+        ora RNG+1
+        bne .seed
+        inc RNG                 ; never all zero: it would stay zero
+.seed   lda RNG
+        sta LSEED
+        lda RNG+1
+        sta LSEED+1
         lda #0
+        sta GSTEP
+        sta GI
         sta RST
-        sta RLOAD
         sta LIT
         lda #$FF
         sta PENDLIGHT
@@ -49,10 +61,6 @@ NewLevel
         sta DIRTY+2
         lda #$03                ; half lines 24 and 25: the status line
         sta DIRTY+3
-        lda #START_X
-        sta PX
-        lda #START_Y
-        sta PY
         ldx DEPTH
         lda DepthCol,x          ; the phosphor changes as you go down,
         ldy OPT_PHOS            ; unless the options fix its colour
@@ -75,14 +83,20 @@ DeepWork
         sta rt1
         lda RST
         bne .play
-.load   TIME_LEFT LOAD_TICKS
+.make   ldx GSTEP             ; making the level, a unit at a time
+        lda INTIM
+        bpl .t
+        lda #0
+.t      cmp GenTicks,x
         bcc .out
-        jsr LoadRow
-        lda RLOAD
-        cmp #LEVEL_H
-        bne .load
-        lda #1
+        cpx #GEN_DONE
+        beq .made
+        jsr GenCall
+        jmp .make
+.made   lda #1                  ; made: show the start, and play
         sta RST
+        lda #$FF                ; the generator used lbuf: compose afresh
+        sta COMPOSED
         jsr Reveal
         jmp .units
 .play   lda rt1
@@ -91,6 +105,8 @@ DeepWork
         bcs .units              ; paused: no sound, no input, only drawing
         jsr SoundTick
         jsr Input
+        lda RST                 ; down the stairs: nothing to draw until
+        beq .out                ; the new level is made
 .units  lda PENDLIGHT           ; lighting a room comes first, a row a unit
         bmi .draw
         TIME_LEFT LIGHT_TICKS
@@ -111,24 +127,11 @@ DeepWork
         jmp .units
 .out    rts
 
-; LoadRow: copy level row RLOAD from ROM into cartridge RAM.
-        SUBROUTINE
-LoadRow ldy RLOAD
-        lda LevRowLo,y
-        sta rp
-        lda LevRowHi,y
-        sta rp+1
-        ldx #0
-.l      txa
-        tay
-        lda (rp),y
-        ldy RLOAD
-        jsr MapPut
-        inx
-        cpx #LEVEL_W
-        bne .l
-        inc RLOAD
-        rts
+; The ticks each kind of generator unit needs, by GSTEP: the longest
+; tests/levels.py has seen, + 2 or more. A corridor is 10 tiles at most.
+; The last is Reveal's, once the level is made (GSTEP = GEN_DONE).
+GEN_DONE = 5
+GenTicks .byte 27, 30, 16, 32, 20, 20
 
 ; ---------------------------------------------------------------- input
         SUBROUTINE
@@ -297,7 +300,7 @@ Arrive  ldx PX
         jmp SetMsg
 .x      rts
 
-; Fire: on the stairs, go down. The test level repeats; depth goes up to 9.
+; Fire: on the stairs, go down to a new level. The depth stops at 9.
         SUBROUTINE
 Fire    ldx PX
         ldy PY
@@ -662,16 +665,3 @@ SndLen  .byte  3, 0,   4, 8, 0,      8, 8, 8, 16, 0
 
 ; ---------------------------------------------------------------- data
         include "deep_data.inc"
-
-LevRowLo
-RR      SET 0
-        REPEAT LEVEL_H
-        .byte <(LevelMap + RR * LEVEL_W)
-RR      SET RR + 1
-        REPEND
-LevRowHi
-RR      SET 0
-        REPEAT LEVEL_H
-        .byte >(LevelMap + RR * LEVEL_W)
-RR      SET RR + 1
-        REPEND

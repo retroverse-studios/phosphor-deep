@@ -14,6 +14,8 @@ These override the sections below where they disagree.
 
 **Flicker settled (2026-11-30).** M1 (`m1/`) drew the same screen two ways: the kit's 30 Hz flicker, and scanlines (each row's top scanline shows the even 8-dot strips, its bottom scanline the odd ones, every frame, the sprites moved 8 dots right by an ordinary HMOVE and back by a cycle-73 one). Scanlines won: no flicker, and the scanline texture adds to the terminal feel. The lab kit now has it as `KIT_SCANLINES` (kit 22e47a3), and the game uses it from prototype 2.
 
+**Generator (prototype 4).** Each level is made by the cartridge, in a slice of its own (`src/rooms/gen.inc`, modelled draw for draw by `tools/gen.py`). The 24 x 11 level is a 3 x 2 grid of cells (columns of 8, rows 0-4 and 6-10, row 5 always free): one room a cell, 4-7 wide and 3-5 tall with walls; an L or Z corridor from each room to the one on its right, and from 1-3 columns' top rooms to the room below, so every room can be reached. The player starts in a random room, the stairs are in the other row of cells, and there are up to two gold and a potion. The random numbers are a 16-bit xorshift kept from game to game, with the frame count stirred in at each new level, so how long the player takes changes the next one. A level takes 5-12 frames, in units of at most 32 timer ticks. All 65,535 seeds are checked walkable from start to stairs.
+
 **Options (prototype 3).** The title's second entry is an options page: display (scanlines or flicker, the kit's `KIT_DISPLAY_SWITCH`), sound on or off, the phosphor (by depth, or fixed green, amber or white) and walk speed (normal 14/6 frames, fast 10/3, slow 20/10). The colour switch at B/W pauses. Settings live in zero page ahead of the rooms' variables and last until power off; a SaveKey is not worth it yet.
 
 - **Cartridge: 8K F8 with SuperChip** (8K ROM, 128 bytes extra RAM, no ARM). 16K F6SC is the fallback if ROM runs out. E7 and 3E+ are dropped.
@@ -230,7 +232,7 @@ Each milestone ends in something you can see running in Stella, and milestone 0 
 1. **M0, kernel proof.** A static 12 x 16 grid of hard-coded glyphs, rock steady at 262 lines. Decide the mapper here. If this fails, fall back to the playfield-plus-sprites look.
 2. **M1, text and status.** The 3x5 font, a status line and a message line, with colour per row.
 3. **M2, map and movement.** A 32 x 24 test level, a scrolling 12 x 12 window, joystick movement, walls block, doors open.
-4. **M3, generator.** Random rooms and corridors, stairs, and a new level on descent.
+4. **M3, generator.** Random rooms and corridors, stairs, and a new level on descent. *Done in prototype 4.*
 5. **M4, monsters and combat.** The monster table, simple chase AI, bump combat, death screen.
 6. **M5, items and fog.** Gold, potions, gear, field of view and remembered tiles.
 7. **M6, polish.** Win screen, title screen, B/W phosphor toggle, a few beeps, tuning of numbers.
