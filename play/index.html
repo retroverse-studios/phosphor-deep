@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phosphor Deep: play in the browser</title>
+<meta name="description" content="Phosphor Deep, a roguelike for the Atari 2600, running on an Atari 2600 emulator in the browser.">
+<style>
+:root{--bg:#060a07;--panel:#0b120d;--line:#1d2b20;--glow:#6fd26f;--amber:#d2a44a;--body:#c4d4c6;--dim:#7f9583;--red:#d05a4a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--body);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.45;
+     display:flex;flex-direction:column;align-items:center}
+#box{position:relative;width:min(100vw,calc((100vh - 150px)*4/3));aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#power{position:absolute;inset:0;margin:auto;width:13em;height:3.2em;background:var(--bg);color:var(--glow);
+       border:2px solid var(--glow);font:inherit;font-size:1.1em;letter-spacing:.12em;cursor:pointer}
+#power:hover{background:var(--glow);color:#031003}
+#power[disabled]{cursor:default;opacity:.8}
+#box.on #power{display:none}
+#bar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;padding:.6rem .5rem .3rem}
+#bar button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.3rem .7rem;font:inherit;cursor:pointer}
+#bar button:hover{border-color:var(--glow);color:var(--glow)}
+#keys{color:var(--dim);font-size:.9em;text-align:center;padding:.2rem .6rem .6rem;max-width:60rem}
+#keys b{color:var(--body);font-weight:normal}
+#note{color:var(--red);min-height:1.2em;text-align:center}
+</style>
+</head>
+<body>
+<div id="box">
+  <canvas id="screen" tabindex="0"></canvas>
+  <button id="power">POWER ON</button>
+</div>
+<div id="bar">
+  <button id="reset" title="The console's RESET switch: a new game from the first level">RESET</button>
+  <button id="select" title="The console's SELECT switch: back to the title">SELECT</button>
+  <button id="full">Full screen</button>
+</div>
+<p id="note"></p>
+<p id="keys">
+  Click the picture first. The <b>arrow keys</b> (or <b>W</b>, <b>A</b>, <b>S</b>, <b>D</b>) walk one square at a time; hold one to keep walking.
+  Hold two at once to walk diagonally, but never through a doorway. <b>Space</b> is the fire button: it starts the game, and on <b>&gt;</b> it takes you down the stairs.
+  <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>Enter</b> is full screen. A gamepad works too.
+</p>
+
+<script src="stellerator-embedded.js"></script>
+<script>
+(function () {
+  'use strict';
+  var ROM = '../downloads/phosphor-deep-prototype-1.bin';
+  var box = document.getElementById('box'), canvas = document.getElementById('screen');
+  var power = document.getElementById('power'), note = document.getElementById('note');
+  var st = null, panel = null;
+
+  function hold(sw) {                      // a console switch pressed for a moment
+    if (!sw) return;
+    sw.toggle(true);
+    setTimeout(function () { sw.toggle(false); }, 150);
+    canvas.focus();
+  }
+
+  async function start() {
+    if (st) return;
+    power.disabled = true;
+    power.textContent = 'LOADING';
+    try {
+      var S = $6502.Stellerator;
+      var response = await fetch(ROM);
+      if (!response.ok) throw new Error('the ROM did not load: ' + response.status);
+      var rom = new Uint8Array(await response.arrayBuffer());
+      st = new S(canvas, 'worker/stellerator.js', {
+        gamma: 1,
+        scalingMode: S.ScalingMode.qis,
+        tvEmulation: S.TvEmulation.composite,
+        phosphorLevel: 0.5,              // the 96 by 80 picture draws half its columns a frame
+        scanlineLevel: 0.2
+      });
+      await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
+      panel = st.getControlPanel();
+      box.classList.add('on');
+      canvas.focus();
+      window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
+      window.pd = st;
+    } catch (e) {
+      st = null;
+      power.disabled = false;
+      power.textContent = 'POWER ON';
+      note.textContent = 'Could not start: ' + e.message + '. This page has to come from a web server, not from a file.';
+    }
+  }
+
+  power.addEventListener('click', start);
+  document.getElementById('reset').addEventListener('click', function () { hold(panel && panel.reset()); });
+  document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
+  document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
+  // the keys that play should not scroll the page
+  window.addEventListener('keydown', function (e) {
+    if (st && [32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0 && e.target.tagName !== 'INPUT') e.preventDefault();
+  });
+  // ?autostart=1 powers on without a click.
+  if (new URLSearchParams(location.search).get('autostart') === '1') start();
+})();
+</script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 *A roguelike for the Atari 2600.*
 
+**Play it in the browser, and download the ROM: <https://phosphor-deep.retroverse.studio>**
+
 A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, and the screen turns from green to amber to red as you go deeper.
 
 **Status, 2026-11-30: prototype (M0c).** One hand-made level that repeats on every floor, movement, lit rooms, gold, a potion, stairs, a status line and messages. No monsters, combat or random levels yet.
@@ -35,6 +37,8 @@ The picture draws half its columns on each frame, so it flickers at 30 Hz. `make
 | `tools/mkdata.py` | The level, messages, status line and font tables |
 | `tools/screen_text.py` | Reads the screen back as text from screenshots |
 | `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
+| `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
+| `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |
 | `m0/` | The first display experiment: 12 columns, no flicker, 8K + SuperChip |
 | `Phosphor Deep Spec.md` | The design, the decisions, and what is still open |
 
@@ -46,4 +50,4 @@ The code, the tools that check it and the documents were written with generative
 
 ## Licence
 
-MIT (`LICENSE`).
+Code and ROM: MIT (`LICENSE`). Documents and the landing page: CC BY-NC-SA 4.0 (`LICENSE-DOCS`). The emulator in `play/` is Stellerator, under its own MIT licence (`play/LICENSE-stellerator.md`).

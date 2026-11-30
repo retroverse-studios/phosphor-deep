@@ -1,0 +1,45 @@
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+(CC BY-NC-SA 4.0)
+
+Copyright (c) 2026 Michael Borck
+
+This license applies to the WRITTEN AND VISUAL CONTENT of this project:
+
+  - the manuals: every MANUAL.md under games/
+  - the landing page, index.html, and its pictures under docs/img/
+  - the paintings and the box front under art/
+  - the written content under docs/ and each game's SPEC.md, in the
+    versions published from 2026-11-29 on. Earlier versions were
+    published under the MIT License and stay available under it
+
+You are free to:
+
+  Share: copy and redistribute the material in any medium or format
+  Adapt: remix, transform, and build upon the material
+
+Under the following terms:
+
+  Attribution: you must give appropriate credit, provide a link to the
+  license, and indicate if changes were made.
+
+  NonCommercial: you may not use the material for commercial purposes.
+
+  ShareAlike: if you remix, transform, or build upon the material, you
+  must distribute your contributions under the same license as the
+  original.
+
+  No additional restrictions: you may not apply legal terms or
+  technological measures that legally restrict others from doing anything
+  the license permits.
+
+This is a human-readable summary of (and not a substitute for) the license.
+The full legal text is available at:
+
+  https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+Note: the SOURCE CODE in this repository (everything under games/ and
+shared/ except the manuals and specifications named above), the test
+tools, and the ROM images under downloads/ are licensed separately under
+the MIT License: see the LICENSE file. The emulator under play/ is
+someone else's work, under its own MIT license: see
+play/LICENSE-stellerator.md.
