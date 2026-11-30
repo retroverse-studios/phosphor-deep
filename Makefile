@@ -8,7 +8,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc src/rooms/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/squares.inc $(GEN)/deep_data.inc
+TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/squares.inc $(GEN)/deep_data.inc $(GEN)/turn_data.inc
 SLICES   := 16
 
 all: $(ROM)
@@ -19,6 +19,9 @@ $(GEN)/font.inc: tools/mkdata.py $(KIT)/tools/make_font.py
 $(GEN)/deep_data.inc: tools/mkdata.py
 	@mkdir -p $(GEN)
 	$(PY) tools/mkdata.py data $@
+$(GEN)/turn_data.inc: tools/mkdata.py
+	@mkdir -p $(GEN)
+	$(PY) tools/mkdata.py turn $@
 $(GEN)/dither.inc: $(KIT)/tools/make_dither.py
 	@mkdir -p $(GEN)
 	$(PY) $(KIT)/tools/make_dither.py $@
@@ -50,6 +53,7 @@ run-m1: $(M1)
 
 test: $(ROM)
 	$(PY) tests/levels.py
+	$(PY) tests/monsters.py
 	$(PY) tests/options.py
 	$(PY) tests/walk.py R R U R R R R R R
 

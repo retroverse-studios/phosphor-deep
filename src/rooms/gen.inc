@@ -1,5 +1,6 @@
-; Phosphor Deep: the dungeon generator, in a slice of its own (the game
-; calls it through GenCall, in the fixed slice).
+; Phosphor Deep: the dungeon generator, in the level slice (with the
+; monsters' turn, turn.inc). The game calls in through FarCall, in the fixed
+; slice: X = 0 the generator's next unit, 1 the turn's.
 ;
 ; tools/gen.py is its model, draw for draw: read that first. The level is
 ; 24 by 11 tiles in a 3 by 2 grid of cells, one room a cell, corridors to
@@ -13,7 +14,8 @@
 ;   1  clear row GI (0-10) to rock
 ;   2  draw row GROW of room GI
 ;   3  corridor GI: 0-3 across (rooms 0-1, 1-2, 3-4, 4-5), 4-6 down
-;   4  GI 0: the stairs and the start; 1-3: gold, gold, a potion
+;   4  GI 0: the stairs and the start; 1-3: gold, gold, a potion;
+;      4-9: room GI-4's monster, or none
 ;
 ; Its scratch is lbuf's 12 bytes: nothing is drawn while a level is made.
 
@@ -28,12 +30,23 @@ gend    = lbuf+7
 gn      = lbuf+8
 gw      = lbuf+9
 gh      = lbuf+10
+DOWNM   = lbuf+11               ; bit c: column c's rooms are joined top to bottom
 
 ROCK    = T_ROCK | $70          ; a tile in no room
 CORR    = T_CORR | $70
 
-; GenUnit: the next unit.
+; FarGo: routine X of this slice, for FarCall.
         SUBROUTINE
+FarGo   lda FarHi,x
+        pha
+        lda FarLo,x
+        pha
+        rts
+
+FarLo   .byte <(GenUnit-1), <(TurnUnit-1)
+FarHi   .byte >(GenUnit-1), >(TurnUnit-1)
+
+; GenUnit: the next unit.
 GenUnit ldx GSTEP
         lda GenHi,x
         pha
@@ -343,7 +356,9 @@ Items   ldx GI
         inc GI
         clc
         rts
-.thing  lda ThingRooms-1,x      ; a random room: of 8 for the potion, so
+.thing  cpx #4
+        bcs .mon
+        lda ThingRooms-1,x      ; a random room: of 8 for the potion, so
         jsr RandN               ; it is not always there
         cmp #6
         bcs .no
@@ -368,8 +383,53 @@ Items   ldx GI
         ldy cy
         jsr MapPut
 .no     inc GI
+        rts
+.mon    txa                     ; room GI-4's monster: none in the start's
+        sec                     ; room, else a chance by depth, of a kind
+        sbc #4                  ; the depth allows
+        sta gn
+        adc #MON_COL-1          ; (carry set)
+        sta gw                  ; its fields' column
+        lda gn
+        cmp SROOM
+        beq .none
+        lda #8
+        jsr RandN
+        ldx DEPTH
+        cmp MonChance,x
+        bcs .none
+        lda MonKinds,x
+        jsr RandN
+        ldx DEPTH
+        adc MonFirst,x          ; (RandN leaves carry clear)
+        sta gh
+        ldx gn
+        jsr Spot
+        ldx gw
+        lda cx
+        ldy #F_X
+        jsr MapPut
+        lda cy
+        ldy #F_Y
+        jsr MapPut
+        lda gh
+        ldy #F_KIND
+        jsr MapPut
+        ldy gh
+        lda MonHP,y
+        ldy #F_HP
+        jsr MapPut
+        lda #0
+        ldy #F_FLAGS
+        jsr MapPut
+        jmp .next
+.none   lda #$FF                ; no monster: row $FF
+        ldx gw
+        ldy #F_Y
+        jsr MapPut
+.next   inc GI
         lda GI
-        cmp #4
+        cmp #4+NMON
         bne .x
         inc GSTEP               ; the level is made (GEN_DONE)
 .x      rts
@@ -408,8 +468,12 @@ InRow   lda RoomY1,x
         rts
 
 ; ---------------------------------------------------------------- random numbers
-; Rnd: A = the next random byte, a 16-bit xorshift (7, 9, 8). X, Y kept.
-Rnd     lda RNG+1
+; RandN: A = n (1-255) in, a random number 0 to n-1 out: the next random
+; byte (a 16-bit xorshift, 7, 9, 8) times n, the high byte. X kept, Y lost.
+; Carry clear after.
+        SUBROUTINE
+RandN   sta gm
+        lda RNG+1
         lsr
         lda RNG
         ror
@@ -420,13 +484,6 @@ Rnd     lda RNG+1
         sta RNG
         eor RNG+1
         sta RNG+1
-        rts
-
-; RandN: A = n (1-255) in, a random number 0 to n-1 out: the random byte
-; times n, the high byte. X kept, Y lost. Carry clear after.
-        SUBROUTINE
-RandN   sta gm
-        jsr Rnd
         sta gr
         lda #0
         ldy #8
@@ -441,3 +498,4 @@ RandN   sta gm
         clc
         rts
         SUBROUTINE              ; (the next file starts its own labels)
+        include "turn_data.inc"

@@ -1,10 +1,9 @@
 ; The game's variables (zero page, from ROOMZP).
-RST     ds 1                    ; 0 = making the level, 1 = playing
+RST     ds 1                    ; 0 = making the level, 1 = playing, 2 = dead
 GSTEP   ds 1                    ; making the level: the kind of unit (gen.inc)
 GI      ds 1                    ; and which of them
 GROW    ds 1                    ; the room row being drawn
 LSEED   ds 2                    ; the random numbers the level was made from
-DOWNM   ds 1                    ; bit c: column c's rooms are joined top to bottom
 SROOM   ds 1                    ; the start's room
 TROOM   ds 1                    ; the stairs' room
 RoomX0  ds 6                    ; the rooms, walls included
@@ -18,6 +17,10 @@ HPMAX   ds 1                    ; BCD
 GOLD    ds 2                    ; BCD, low byte first
 DEPTH   ds 1                    ; BCD
 MSG     ds 1                    ; the message on line 0
+MNAME   ds 1                    ; the monster kind it names
+MTURN   ds 1                    ; the turn's next unit (turn.inc); $FF: none
+ATTN    ds 1                    ; the monster the player attacks; $FF: none
+TURNS   ds 1                    ; turns taken, for healing
 LIT     ds 1                    ; rooms lit, one bit each
 PENDLIGHT ds 1                  ; a room to light ($FF: none)
 DIRTY   ds 4                    ; half lines to redraw: half line n = line*2 + half

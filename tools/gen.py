@@ -3,7 +3,7 @@
 (src/rooms/gen.inc) follows draw for draw, so a test can check the one
 against the other.
 
-    python3 tools/gen.py SEED            print the level the seed makes
+    python3 tools/gen.py SEED [DEPTH]    print the level the seed makes
     python3 tools/gen.py --check N       N seeds: every level can be walked
                                          from the start to the stairs
 
@@ -14,7 +14,9 @@ leaving at least one free column at the cell's right edge, so neighbouring
 rooms never touch. Corridors join each room to the one on its right, and
 1-3 columns (at random) join their top room to the one below, so every
 room can be reached. The player starts in a random room, and the stairs
-are in a room of the other row of cells.
+are in a room of the other row of cells. Last, each room but the start's
+may get a monster, of a kind the depth allows (mkdata.MONSTERS); monster n is
+always room n's, so there are six places for them.
 
 The random numbers are a 16-bit xorshift (7, 9, 8), as six 6502
 instructions; rand(n) is (byte * n) >> 8, a number from 0 to n-1.
@@ -27,8 +29,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mkdata  # noqa: E402
 
 W, H = 24, 11
+NMON = 6
 T_ROCK, T_FLOOR, T_CORR, T_HWALL, T_VWALL, T_DOOR, T_STAIRS, T_GOLD, T_POTION = range(9)
 NOROOM = 7 << 4
+
+MONSTERS, MON_CHANCE, MON_FIRST, MON_KINDS = mkdata.MONSTERS, mkdata.MON_CHANCE, mkdata.MON_FIRST, mkdata.MON_KINDS
 
 
 class Rng:
@@ -54,7 +59,7 @@ class Rng:
 
 
 class Level:
-    def __init__(self, seed):
+    def __init__(self, seed, depth=1):
         r = self.rng = Rng(seed)
         self.tiles = [[T_ROCK | NOROOM] * W for _ in range(H)]
         # the plan: rooms, then which columns join top to bottom, start and stairs
@@ -90,6 +95,14 @@ class Level:
                 x, y = self.spot(room)
                 if room != self.start_room and self.tiles[y][x] & 15 == T_FLOOR:
                     self.put(x, y, t, room)
+        # monsters: [x, y, kind, HP, flags], or None
+        self.monsters = [None] * NMON
+        for n in range(NMON):
+            if n == self.start_room or r.rand(8) >= MON_CHANCE[depth]:
+                continue
+            kind = MON_FIRST[depth] + r.rand(MON_KINDS[depth])
+            x, y = self.spot(n)
+            self.monsters[n] = [x, y, kind, MONSTERS[kind][2], 0]
 
     def put(self, x, y, t, room=7):
         self.tiles[y][x] = t | room << 4
@@ -136,6 +149,9 @@ class Level:
         rows = []
         for y in range(H):
             s = "".join(mkdata.TERRAIN[t & 15][0] for t in self.tiles[y])
+            for m in self.monsters:
+                if m and m[1] == y:
+                    s = s[:m[0]] + MONSTERS[m[2]][1] + s[m[0] + 1:]
             if y == self.start[1]:
                 s = s[:self.start[0]] + "@" + s[self.start[0] + 1:]
             rows.append(s)
@@ -190,6 +206,9 @@ class Level:
             bad.append(f"{len(stairs)} stairs")
         if self.tiles[self.start[1]][self.start[0]] & 15 != T_FLOOR:
             bad.append("the start is not on floor")
+        for n, m in enumerate(self.monsters):
+            if m and (self.tiles[m[1]][m[0]] >> 4 & 7 != n or (m[0], m[1]) not in reach):
+                bad.append(f"monster {n} is not in its room")
         return bad
 
 
@@ -210,5 +229,5 @@ def check(n):
 if __name__ == "__main__":
     if sys.argv[1] == "--check":
         sys.exit(0 if check(int(sys.argv[2])) else 1)
-    lev = Level(int(sys.argv[1], 0))
+    lev = Level(int(sys.argv[1], 0), int(sys.argv[2]) if len(sys.argv) > 2 else 1)
     print("\n".join(lev.text()))

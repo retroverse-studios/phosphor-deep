@@ -10,7 +10,7 @@ SL_SQUARES      = 1             ; the kit's multiply tables (the kit needs them)
 SL_DATA         = 2             ; help pages
 SL_DEEP         = 3             ; the game
 SL_OPTS         = 4             ; the options page
-SL_GEN          = 5             ; the dungeon generator
+SL_GEN          = 5             ; the level slice: the generator, the monsters' turn
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 
         include "kit_defs.inc"
@@ -73,7 +73,8 @@ ZPEND   = DEEPZP_END
         org SL_GEN * $800
         rorg $F000
         include "rooms/gen.inc"
-        ECHO "slice 5, generator:", [$F800 - *]d, "bytes free"
+        include "rooms/turn.inc"
+        ECHO "slice 5, level:", [$F800 - *]d, "bytes free"
 
         org 6 * $800
         rorg $F000

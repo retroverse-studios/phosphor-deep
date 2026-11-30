@@ -10,13 +10,27 @@
 ; Fog is Rogue's: a room is shown whole when you step into it (its tiles
 ; get the seen bit), and the 8 tiles round you are seen as you walk, which
 ; is how corridors appear.
+;
+; A move, an attack or a wait starts a turn: the monsters' moves, a unit
+; each, in the level slice (turn.inc), before anything more is drawn.
+; Monsters are drawn over the level where the turn says the player sees
+; them. The text lines are templates (tools/mkdata.py), expanded as drawn.
 
-COMPOSE_TICKS   = 16
+COMPOSE_TICKS   = 18
 LIGHT_TICKS     = 14
+TURN_TICKS      = 27
+DEAD_WAIT       = 60            ; frames before fire starts a new game
+
+FAR_GEN         = 0             ; FarCall's routines
+FAR_TURN        = 1
 
 SND_BUMP        = 0
 SND_GOLD        = 2
 SND_DOWN        = 5
+SND_HIT         = 10
+SND_KILL        = 12
+SND_HURT        = 15
+SND_DIE         = 18
 
 ; ---------------------------------------------------------------- start
         SUBROUTINE
@@ -32,6 +46,8 @@ DeepInit
         sta SNDT
         sta AUDV0
         sta PAUSED
+        sta TURNS
+        sta MNAME
         lda #MSG_WELCOME
         sta MSG
 ; NewLevel: make a level and redraw everything. Also the descent.
@@ -56,6 +72,8 @@ NewLevel
         lda #$FF
         sta PENDLIGHT
         sta COMPOSED
+        sta MTURN
+        sta ATTN
         sta DIRTY
         sta DIRTY+1
         sta DIRTY+2
@@ -88,10 +106,12 @@ DeepWork
         bpl .t
         lda #0
 .t      cmp GenTicks,x
-        bcc .out
-        cpx #GEN_DONE
+        bcs .go
+        rts
+.go     cpx #GEN_DONE
         beq .made
-        jsr GenCall
+        ldx #FAR_GEN
+        jsr FarCall
         jmp .make
 .made   lda #1                  ; made: show the start, and play
         sta RST
@@ -114,10 +134,17 @@ DeepWork
         jsr LightRow
         jmp .units
 .draw   lda COMPOSED            ; a composed half line waiting to be drawn
-        bmi .find
+        bmi .turn
         TIME_LEFT TEXT_TICKS+2
         bcc .out
         jsr DrawComposed
+        jmp .units
+.turn   lda MTURN               ; the monsters' turn, before drawing more
+        bmi .find               ; (it uses lbuf)
+        TIME_LEFT TURN_TICKS
+        bcc .out
+        ldx #FAR_TURN
+        jsr FarCall
         jmp .units
 .find   TIME_LEFT COMPOSE_TICKS
         bcc .out
@@ -131,7 +158,7 @@ DeepWork
 ; tests/levels.py has seen, + 2 or more. A corridor is 10 tiles at most.
 ; The last is Reveal's, once the level is made (GSTEP = GEN_DONE).
 GEN_DONE = 5
-GenTicks .byte 27, 30, 16, 32, 20, 20
+GenTicks .byte 27, 30, 16, 32, 23, 20
 
 ; ---------------------------------------------------------------- input
         SUBROUTINE
@@ -139,7 +166,17 @@ Input   lda btnNew
         and #$01                ; RESET: a new game
         beq .nr
         jmp DeepInit
-.nr     lda btnNew
+.nr     lda RST                 ; dead: after a moment, fire starts again
+        cmp #2
+        bne .live
+        lda REPEAT
+        beq .df
+        dec REPEAT
+        rts
+.df     lda btnNew
+        bpl .x
+        jmp DeepInit
+.live   lda btnNew
         bpl .nf                 ; fire
         jsr Fire
 .nf     lda joy
@@ -193,9 +230,16 @@ Pause   lda SWCHB
 .run    clc
         rts
 
-; Step: one move in the direction held (diagonals too, as in Rogue).
+; Step: one move in the direction held (diagonals too, as in Rogue), or an
+; attack on the monster there. Not while a turn is still going: then the
+; stick tries again next frame.
         SUBROUTINE
-Step    lda #0
+Step    lda MTURN
+        bmi .go
+        lda #1
+        sta REPEAT
+        rts
+.go     lda #0
         sta DX
         sta DY
         lda joy
@@ -222,6 +266,7 @@ Step    lda #0
         adc DY
         cmp #LEVEL_H
         bcs Bump
+        sta rt1
         tay
         ldx rt0
         jsr MapGet
@@ -241,12 +286,24 @@ Step    lda #0
         and #$0F
         cmp #T_DOOR
         beq Bump
-.ok     jsr MarkPlayer          ; redraw where the player was
+.ok     lda rt0                 ; a monster there: attack it
+        sta rp
+        lda rt1
+        sta rp+1
+        jsr MonAt
+        bcs .move
+        stx ATTN
+        lda #0
+        sta MTURN
+        rts
+.move   lda #$FF                ; a move, then the monsters' turn
+        sta ATTN
+        lda #0
+        sta MTURN
+        jsr MarkPlayer          ; redraw where the player was
         lda rt0
         sta PX
-        lda PY
-        clc
-        adc DY
+        lda rt1
         sta PY
         jsr MarkPlayer          ; and where the player is
         lda MSG                 ; a move clears the last message
@@ -300,14 +357,23 @@ Arrive  ldx PX
         jmp SetMsg
 .x      rts
 
-; Fire: on the stairs, go down to a new level. The depth stops at 9.
+; Fire: on the stairs, go down to a new level (the depth stops at 9);
+; anywhere else, wait a turn.
         SUBROUTINE
-Fire    ldx PX
+Fire    lda MTURN
+        bpl .x                  ; a turn still going
+        ldx PX
         ldy PY
         jsr MapGet
         and #$0F
         cmp #T_STAIRS
-        bne .x
+        beq .down
+        lda #$FF
+        sta ATTN
+        lda #0
+        sta MTURN
+        rts
+.down
         sed
         lda DEPTH
         clc
@@ -505,13 +571,32 @@ Compose sta COMPOSED
         bcc .h
         lda #12
 .h      sta rt0                 ; its first column
-        lda rt1
+        ldx rt1
         beq .msg
-        cmp #12
+        cpx #12
         beq .stat
-        tay                     ; a level line: row = line - 1
-        dey
-        sty rt2
+        dex                     ; a level line: row = line - 1
+        stx rt2
+        lda RST
+        cmp #2
+        bne .level
+        lda TombLo,x            ; dead: the tombstone
+        sta rp
+        lda TombHi,x
+        sta rp+1
+        jmp Expand
+.msg    ldx MSG
+        lda MsgLo,x
+        sta rp
+        lda MsgHi,x
+        sta rp+1
+        jmp Expand
+.stat   lda #<StatusT
+        sta rp
+        lda #>StatusT
+        sta rp+1
+        jmp Expand
+.level  ldy rt2
         ldx rt0
         jsr MapFetch
         ldy #11
@@ -527,74 +612,122 @@ Compose sta COMPOSED
         bpl .m
         lda rt2                 ; the player on top
         cmp PY
-        bne .x
+        bne .mon
         lda PX
         sec
         sbc rt0
         cmp #12
-        bcs .x
+        bcs .mon
         tay
         lda #"@"
         sta lbuf,y
-.x      rts
-.msg    ldx MSG
-        lda MsgLo,x
+.mon    ldx #NMON-1             ; and the monsters the player sees
+.ml     lda rt2
+        jsr MonRow
+        bcs .x
+        sec
+        sbc rt0
+        cmp #12
+        bcs .nm
+        sta rt1                 ; where in lbuf
+        txa
         clc
-        adc rt0
-        sta rp
-        lda MsgHi,x
-        adc #0
-        sta rp+1
-        ldy #11
-.mm     lda (rp),y
-        sta lbuf,y
-        dey
-        bpl .mm
-        rts
-.stat   ldx rt0
-        ldy #0
-.st     lda StatusT,x
-        cmp #16
-        bcs .sc
-        jsr StatDigit
-.sc     sta lbuf,y
-        inx
-        iny
-        cpy #12
-        bne .st
-        rts
-
-; StatDigit: A = placeholder 1-9, returns its digit as a character.
-; X and Y are kept.
-        SUBROUTINE
-StatDigit
-        sty rt2
-        sta rt1
+        adc #MON_COL
+        tax
+        ldy #F_FLAGS
+        jsr MapGet
+        and #SHOWN
+        beq .ns
+        ldy #F_KIND
+        jsr MapGet
         tay
-        lda StatSrc-1,y         ; the BCD byte's address in zero page
-        sta rp
-        lda #0
-        sta rp+1
-        tay
-        lda (rp),y
+        lda MonGlyph,y
         ldy rt1
-        pha
+        sta lbuf,y
+.ns     txa
+        sec
+        sbc #MON_COL
+        tax
+.nm     dex
+        bpl .ml
+.x      rts
+
+; Expand: columns rt0 to rt0+11 of the template at rp into lbuf: a byte
+; under 16 is a digit of a BCD number (StatSrc), NAME_CH monster MNAME's
+; name, 0 the end, blanks after it.
+        SUBROUTINE
+Expand  lda #0
+        sec
+        sbc rt0
+        tax                     ; the column, less rt0
+        ldy #0
+.next   lda (rp),y
+        beq .pad
+        iny
+        cmp #NAME_CH
+        beq .name
+        cmp #16
+        bcs .put
+        sty rt1                 ; a digit
+        tay
         lda StatHigh-1,y
-        beq .lo
-        pla
-        lsr
-        lsr
-        lsr
-        lsr
-        bpl .d
-.lo     pla
-        and #$0F
-.d      ora #"0"
+        sta rt2
+        lda StatSrc-1,y
+        tay
+        lda.w $0000,y
         ldy rt2
+        beq .lo
+        lsr
+        lsr
+        lsr
+        lsr
+.lo     and #$0F
+        ora #"0"
+        ldy rt1
+.put    cpx #12
+        bcs .skip
+        sta lbuf,x
+.skip   inx
+        cpx #12
+        bne .next
         rts
+.pad    lda #" "
+        bne .put
+.name   sty rt1
+        ldy MNAME
+        lda NameAt,y
+        tay
+.nl     lda Names,y
+        beq .nd
+        cpx #12
+        bcs .ns
+        sta lbuf,x
+.ns     inx
+        cpx #12
+        beq .x
+        iny
+        bne .nl
+.nd     ldy rt1
+        jmp .next
+.x      rts
 
 StatSrc  .byte HP, HP, HPMAX, HPMAX, GOLD+1, GOLD+1, GOLD, GOLD, DEPTH
 StatHigh .byte 1, 0, 1, 0, 1, 0, 1, 0, 0
+
+; MonAt: the monster at column rp, row rp+1: carry clear and X, or carry set.
+        SUBROUTINE
+MonAt   ldx #NMON-1
+.l      lda rp+1
+        jsr MonRow
+        bcs .x
+        cmp rp
+        beq .f
+        dex
+        bpl .l
+        sec
+.x      rts
+.f      clc
+        rts
 
 ; DrawComposed: draw lbuf at its half line.
         SUBROUTINE
@@ -658,10 +791,10 @@ SoundTick
         sta AUDV0
         rts
 
-;              bump    gold          down the stairs
-SndC    .byte  8, 0,   4, 4, 0,      12, 12, 12, 12, 0
-SndF    .byte  24, 0,  14, 11, 0,    9, 11, 14, 17, 0
-SndLen  .byte  3, 0,   4, 8, 0,      8, 8, 8, 16, 0
+;              bump    gold          down the stairs     hit    kill       hurt       die
+SndC    .byte  8, 0,   4, 4, 0,      12, 12, 12, 12, 0,  8, 0,  8, 4, 0,   6, 6, 0,   12, 12, 12, 0
+SndF    .byte  24, 0,  14, 11, 0,    9, 11, 14, 17, 0,   6, 0,  6, 20, 0,  12, 18, 0, 20, 24, 28, 0
+SndLen  .byte  3, 0,   4, 8, 0,      8, 8, 8, 16, 0,     3, 0,  3, 6, 0,   4, 4, 0,   12, 12, 30, 0
 
 ; ---------------------------------------------------------------- data
         include "deep_data.inc"

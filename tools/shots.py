@@ -7,14 +7,18 @@ on every frame (the kit's scanlines), so one frame is what the eye sees.
 
 Every level is made at random, from the frame the player went down on, so
 the route can't be planned in advance. The game is played first in the
-kit's 6507 (kit/tools/labtest.py), where the level can be read from
-cartridge RAM: each walk is planned from the tiles there, with the
-cartridge's movement rules (eight ways, passable tiles only, never
-diagonally into or out of a doorway), and its presses are noted with their
-frames. Then the headless checker plays the same presses and takes the
-pictures, and its screens are checked against the 6507's, character for
-character.
+kit's 6507 (kit/tools/labtest.py), where the level and the monsters can be
+read from cartridge RAM: each walk is planned from the tiles there, a step
+at a time, with the cartridge's movement rules (eight ways, passable tiles
+only, never diagonally into or out of a doorway), walking into any monster
+in the way, which is an attack. A stretch of play from one level's stairs
+to the next level's is kept only if the player gets there alive and
+well; if not, it is played again from the stairs, going down a few frames
+later, which makes a different level. Then the headless checker plays the
+same presses and takes the pictures, and its screens are checked against
+the 6507's, character for character.
 """
+import copy
 import subprocess
 import sys
 from collections import deque
@@ -41,6 +45,11 @@ HOLD = 10     # a checker tap holds this many frames
 SETTLE = 12   # frames after the last press before a picture
 PASS = {i for i, (m, _) in enumerate(mkdata.TERRAIN) if m in mkdata.PASSABLE}
 NAMES = {"U": "up", "D": "down", "L": "left", "R": "right", "F": "fire"}
+WELL = 5      # the HP a stretch must end with
+
+
+class Fail(Exception):
+    pass
 
 
 class Play:
@@ -50,6 +59,12 @@ class Play:
         self.taps = []             # the checker's --tap list
         self.shots = {}            # name: frame
         self.screens = {}          # frame: the 6507's 13 lines
+
+    def snapshot(self):
+        return copy.deepcopy(self.__dict__)
+
+    def restore(self, snap):
+        self.__dict__ = copy.deepcopy(snap)
 
     def run_to(self, f):
         lab = self.lab
@@ -67,6 +82,16 @@ class Play:
         f = self.lab.n
         self.tap(buttons, f)
         self.run_to(f + GAP)
+        if self.z("RST") == 2:
+            raise Fail("dead")
+        msg = self.z("MSG")
+        sym = self.lab.sym
+        ram = self.lab.m.e3ram[1]
+        seen = [n for n in range(gen.NMON) if ram[32 + mkdata.MON_COL + n] != 0xFF
+                and ram[32 * 4 + mkdata.MON_COL + n] & mkdata.SHOWN]
+        if "fight" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) and seen \
+                and self.hp() >= 6 and self.z("DEPTH") >= 2:
+            self.shot("fight")
 
     def shot(self, name):
         f = self.lab.n - GAP + SETTLE
@@ -75,6 +100,10 @@ class Play:
 
     def z(self, name, i=0):
         return self.lab.z(name, i)
+
+    def hp(self):
+        v = self.z("HP")
+        return (v >> 4) * 10 + (v & 15)
 
     def settle(self, frames=60):
         """Until the level is made, then some frames to draw it."""
@@ -86,11 +115,16 @@ class Play:
         ram = self.lab.m.e3ram[1]
         return [[ram[32 * y + x] & 0x0F for x in range(gen.W)] for y in range(gen.H)]
 
+    def monsters(self):
+        ram = self.lab.m.e3ram[1]
+        return [(ram[mkdata.MON_COL + n], ram[32 + mkdata.MON_COL + n]) for n in range(gen.NMON)
+                if ram[32 + mkdata.MON_COL + n] != 0xFF]
+
     def find(self, t):
         return [(x, y) for y, row in enumerate(self.tiles()) for x, v in enumerate(row) if v == t]
 
-    def walk(self, to):
-        """Walk to `to` by the shortest route, a press a step."""
+    def first_step(self, to):
+        """The first step of a shortest way to `to` (through monsters: attacks)."""
         tiles, a = self.tiles(), (self.z("PX"), self.z("PY"))
         prev, todo = {a: None}, deque([a])
         while todo:
@@ -108,40 +142,52 @@ class Play:
                         continue
                     prev[q] = p
                     todo.append(q)
-        assert to in prev, f"no way from {a} to {to}"
-        steps, b = [], to
-        while prev[b] is not None:
-            steps.append((b[0] - prev[b][0], b[1] - prev[b][1]))
-            b = prev[b]
-        for dx, dy in reversed(steps):
+        if to not in prev:
+            raise Fail(f"no way from {a} to {to}")
+        while prev[to] != a:
+            to = prev[to]
+        return to[0] - a[0], to[1] - a[1]
+
+    def walk(self, to):
+        """Walk to `to`, a press a step, fighting whatever is in the way."""
+        for _ in range(300):
+            if (self.z("PX"), self.z("PY")) == to:
+                return
+            dx, dy = self.first_step(to)
             self.press({1: "R", -1: "L", 0: ""}[dx] + {1: "D", -1: "U", 0: ""}[dy])
-        assert (self.z("PX"), self.z("PY")) == to
+        raise Fail("too long a walk")
 
     def nearest(self, t):
         here = (self.z("PX"), self.z("PY"))
         spots = self.find(t)
         return min(spots, key=lambda p: max(abs(p[0] - here[0]), abs(p[1] - here[1]))) if spots else None
 
-    def down(self):
-        self.walk(self.find(gen.T_STAIRS)[0])
-        self.press("F")
-        self.settle()
+    def stretch(self, play, tries=60):
+        """Play a stretch that starts with a press (on the title or the
+        stairs), again and again a few frames later until the player comes
+        through it alive with WELL HP or more."""
+        snap = self.snapshot()
+        for k in range(tries):
+            self.restore(snap)
+            self.run_to(self.lab.n + 3 * k)
+            try:
+                play()
+                if self.hp() >= WELL:
+                    return
+            except Fail:
+                pass
+        raise SystemExit(f"no way through after {tries} tries, depth {self.z('DEPTH')}")
 
-    def everywhere(self):
-        """Into every room, nearest first."""
-        left = set(range(6))
-        while left:
-            here = (self.z("PX"), self.z("PY"))
-
-            def centre(n):
-                return ((self.z("RoomX0", n) + self.z("RoomX1", n)) // 2,
-                        (self.z("RoomY0", n) + self.z("RoomY1", n)) // 2)
-            n = min(left, key=lambda n: abs(centre(n)[0] - here[0]) + abs(centre(n)[1] - here[1]))
-            x, y = centre(n)
-            if self.tiles()[y][x] not in PASS:
-                x -= 1
-            self.walk((x, y))
-            left.discard(n)
+    def down(self, shot=None):
+        """Down the stairs, and on to the next stairs."""
+        def play():
+            self.press("F")
+            self.settle()
+            if shot:
+                self.run_to(self.lab.n + GAP)
+                self.shot(shot)
+            self.walk(self.find(gen.T_STAIRS)[0])
+        self.stretch(play)
 
 
 def main():
@@ -149,31 +195,53 @@ def main():
     p.shots["title"] = 40
     p.screens[40] = None
     p.run_to(60)
-    p.press("F")                               # the title's first entry: the game
-    p.settle()
-    p.shot("start")
-    gold = p.nearest(gen.T_GOLD)
-    if gold:
-        p.walk(gold)
-        p.shot("gold")
-    p.walk(p.find(gen.T_STAIRS)[0])
-    p.shot("stairs")
-    p.press("F")
-    p.settle()
-    p.run_to(p.lab.n + GAP)
-    p.shot("down")
-    p.down()                                   # to depth 3, then 4: the first amber one
-    p.down()
-    gold = p.nearest(gen.T_GOLD)
-    p.walk(gold if gold else p.find(gen.T_STAIRS)[0])
+
+    def first():                               # the title's first entry: the game
+        p.press("F")
+        p.settle()
+        p.shot("start")
+        gold = p.nearest(gen.T_GOLD)
+        if gold:
+            p.walk(gold)
+            p.shot("gold")
+        p.walk(p.find(gen.T_STAIRS)[0])
+        p.shot("stairs")
+    p.stretch(first)
+    p.down("down")                             # to depth 2
+    p.down()                                   # 3
+    p.down()                                   # 4, the first amber one
     p.shot("amber")
-    for _ in range(4):                         # depth 8 is the first red one
+    for _ in range(3):                         # to depth 7's stairs
         p.down()
-    p.everywhere()
-    thing = p.nearest(gen.T_POTION) or p.nearest(gen.T_GOLD)
-    if thing:
-        p.walk(thing)
-    p.shot("deep")
+
+    def deep():                                # depth 8, the first red one
+        p.press("F")
+        p.settle()
+        thing = p.nearest(gen.T_POTION) or p.nearest(gen.T_GOLD)
+        if thing:
+            p.walk(thing)
+        p.shot("deep")
+    p.stretch(deep)
+    for _ in range(400):                       # then fight till the end
+        if p.z("RST") == 2:
+            break
+        here = (p.z("PX"), p.z("PY"))
+        them = p.monsters()
+        try:
+            if them:
+                p.walk(min(them, key=lambda m: max(abs(m[0] - here[0]), abs(m[1] - here[1]))))
+            else:
+                p.walk(p.find(gen.T_STAIRS)[0])
+                p.press("F")
+                p.settle()
+        except Fail:
+            pass
+    assert p.z("RST") == 2, "the player would not die"
+    p.run_to(p.lab.n + 100)
+    p.shot("tomb")
+    p.run_to(p.lab.n + GAP)
+    for name in ("start", "gold", "stairs", "down", "fight", "amber", "deep", "tomb"):
+        assert name in p.shots, f"no {name} shot"
     end = max(p.shots.values()) + 5
     p.run_to(end)
 

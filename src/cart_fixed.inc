@@ -88,15 +88,32 @@ SeenRun sta gy
         sta $3F
         rts
 
-; GenCall: the generator's next unit (gen.inc), in its own slice, from the
-; game's.
-GenCall lda #SL_GEN
+; FarCall: routine X of the level slice (FarGo, gen.inc), from the game's.
+FarCall lda #SL_GEN
         sta curslice
         sta $3F
-        jsr GenUnit
+        jsr FarGo
         lda #SL_DEEP
         sta curslice
         sta $3F
+        rts
+
+; MonRow: the next monster in row A, from monster X down: carry clear, X
+; the monster and A its column; carry set: none. Y is lost. (turn.inc says
+; where the monsters are.)
+        SUBROUTINE
+MonRow  sta gy
+        lda #RAM_MAP
+        sta $3E
+.l      lda $F000+F_Y*32+MON_COL,x
+        cmp gy
+        beq .f
+        dex
+        bpl .l
+.f      lda $F000+F_X*32+MON_COL,x
+        ldy curslice
+        sty $3F
+        cpx #NMON
         rts
 
 MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
