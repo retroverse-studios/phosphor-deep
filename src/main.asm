@@ -9,6 +9,7 @@ SL_MENU         = 0
 SL_SQUARES      = 1             ; the kit's multiply tables (the kit needs them)
 SL_DATA         = 2             ; help pages
 SL_DEEP         = 3             ; the game
+KIT_SCANLINES   = 1             ; the whole picture every frame, no flicker (KIT.md)
 
         include "kit_defs.inc"
 

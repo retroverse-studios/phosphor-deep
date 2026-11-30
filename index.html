@@ -156,10 +156,10 @@ section p + p{margin-top:.8rem}
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-1.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-2.bin" download>&#9660; Download the ROM</a>
       </div>
       <p class="facts">
-        <span>Prototype 1</span>
+        <span>Prototype 2</span>
         <span>32K cartridge, type 3E</span>
         <span>NTSC</span>
         <span>1 player</span>
@@ -249,7 +249,7 @@ section p + p{margin-top:.8rem}
         <p>The title screen. Press the button and you are in.</p>
       </div>
     </div>
-    <p class="player-note" style="margin-top:1.2rem">Every screen above came out of the cartridge, played by a script in a cycle-exact model of the console. Each is two frames laid over each other, the way your eye sees them on a television.</p>
+    <p class="player-note" style="margin-top:1.2rem">Every screen above came out of the cartridge, played by a script in a cycle-exact model of the console. Each is a single frame: the cartridge draws the whole screen every time.</p>
   </div>
 </section>
 
@@ -294,7 +294,7 @@ section p + p{margin-top:.8rem}
     <h2>HOW IT FITS</h2>
     <div class="feat">
       <div class="f"><b>No processor in the cartridge</b><span>32K of program in 2K slices and 2K of memory in two 1K banks, one for the picture and one for the map, in the 3E cartridge format from the 1980s. No ARM chip, no help. The console's own 6507 at 1.19 MHz does all of it.</span></div>
-      <div class="f"><b>A picture of 96 by 80</b><span>One colour, drawn half a picture a frame: one frame draws every other strip of 8 dots, the next frame the rest. Each dot is lit thirty times a second, and the glass and your eye do the rest.</span></div>
+      <div class="f"><b>A picture of 96 by 80</b><span>The console can draw 48 sharp dots across a scanline, and the screen needs 96. So every row of dots is two scanlines: the top one draws every other strip of 8 dots, and the bottom one, with the sprites moved 8 dots right and back again, draws the rest. The whole screen, every frame, with no flicker, and a terminal's scanlines for free.</span></div>
       <div class="f"><b>Only what changed</b><span>The screen is 26 half lines of 12 characters. A step marks the half lines it touches, and the cartridge redraws those in the spare time of the next few frames, so walking never slows the picture.</span></div>
       <div class="f"><b>Every frame counted</b><span>A test plays the cartridge in a cycle-exact model of the console and reads the letters back off the screen after every step, checking each frame is 262 lines.</span></div>
     </div>
@@ -318,7 +318,8 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/phosphor-deep-prototype-1.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 1. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties, and turn on phosphor mode for a steady picture.</span></a>
+      <a href="downloads/phosphor-deep-prototype-2.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 2, with the scanline picture. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="downloads/phosphor-deep-prototype-1.bin" download><b>&#9660; Prototype 1</b><span>The same game as it was first, drawing half the screen a frame at 30 Hz. Turn on Stella's phosphor mode for it.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the Python tools that make the level and the font, and the tests. MIT licence.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep"><b>On GitHub</b><span>The code, the design notes, and the way to build it: <code>make</code>, then <code>make run</code>.</span></a>
       <a href="https://still-life.retroverse.studio"><b>Still Life</b><span>Our falling block game for the 2600, where every piece obeys the Game of Life. Same screen, same 96 by 80 dots.</span></a>

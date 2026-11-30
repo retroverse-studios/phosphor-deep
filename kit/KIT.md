@@ -30,7 +30,7 @@ The cartridge keeps its own copy of the kit, so its repository builds by itself.
 | File | What |
 |---|---|
 | `src/main.asm` | `processor 6502`; `SLICES`, `SL_SQUARES`, `SL_DATA` and its own slice numbers; `include "kit_defs.inc"`; `NITEMS`; each room's variables laid from `ROOMZP`; each slice's `org` and `rorg`; `include "kit_fixed.inc"` last |
-| `src/cart_rooms.inc` | The table of rooms: `RoomSlice`, `RoomInitLo/Hi`, `RoomWorkLo/Hi`, `RoomKernLo/Hi`. Room 0 is the menu |
+| `src/cart_rooms.inc` | The table of rooms: `RoomSlice`, `RoomInitLo/Hi`, `RoomWorkLo/Hi`, `RoomKernLo/Hi`. Room 0 is the menu. In the fixed slice, or in a slice of the cartridge's choosing: "Room for more rooms" |
 | `src/cart_menu.inc` | `MenuTitle` (24 characters), `ItemLo`, `ItemHi`, `MenuRoom`, and each room's name (22 characters). The menu shows four at a time, in pages, up to 36: `NITEMS` in the main file says how many. It always opens at the first |
 | `src/cart_fixed.inc` | Its own routines for the fixed slice. Usually empty |
 | `help.inc`, in slice `SL_DATA` | `HelpLo`, `HelpHi`, and a page for each room that has one |
@@ -66,6 +66,23 @@ Scratch a room may use when it is not in a multiply or drawing text: `t0`, `mb`,
 
 **Space.** A room's slice is 2K. Text is what fills it: keep help pages in the data slice.
 
+## Room for more rooms
+
+Every room's row in the table of rooms (`cart_rooms.inc`) is 7 bytes, and by default the table is in the fixed slice, which is 2K for everything. A cartridge with many rooms runs out of fixed slice long before it runs out of rooms.
+
+So a cartridge may keep the table in a slice of its own choosing instead: define `ROOMTAB_SLICE` as that slice's number in its main file, before `kit_defs.inc`, and include `cart_rooms.inc` in that slice rather than leaving it to the kit. The menu's slice is a good place:
+
+```
+ROOMTAB_SLICE   = SL_MENU
+        ...
+        org SL_MENU * $800
+        rorg $F000
+        include "kit_menu.inc"
+        include "cart_rooms.inc"
+```
+
+Then a room costs no fixed slice at all. The kit reads the table with that slice in the window, a few cycles more at a room's start, at each call of its work, and just before the picture. Anything of the cartridge's own that reads `RoomSlice` must put `ROOMTAB_SLICE` in the window first. `make -C example test-roomtab` builds the example this way and runs its test.
+
 ## The controls
 
 Set by the kit each frame before the first call to a room's work:
@@ -84,7 +101,7 @@ The lab's convention, which a room is free to break when it has a reason: fire r
 
 ## The picture
 
-96 dots across and 80 down, one colour, from 1K of cartridge RAM. Each frame draws half the columns, so it flickers at 30 Hz, as B3/S23 does. Rows 0 to 63 are the picture; the two lines under it are text: the status line at row `ST_ROW` (64) and the knob line at `KN_ROW` (72).
+96 dots across and 80 down, one colour, from 1K of cartridge RAM. Each frame draws half the columns, so it flickers at 30 Hz, as B3/S23 does, unless the cartridge asks for scanlines (below). Rows 0 to 63 are the picture; the two lines under it are text: the status line at row `ST_ROW` (64) and the knob line at `KN_ROW` (72).
 
 | Routine | What |
 |---|---|
@@ -122,6 +139,21 @@ The 6507 cannot multiply. The kit's multiply is `MulQS`: `mw` (signed 16-bit) ti
 The kit makes none, and leaves the six sound registers to the room: `AUDC0`, `AUDF0`, `AUDV0` and the same for channel 1. A room writes them from its work. A sound lasts until its volume is set to 0, so every sound needs a count of its own.
 
 The kit sets both volumes to 0 whenever a room starts, so a note cannot hang on into the menu when SELECT is pressed in the middle of one.
+
+## Scanlines, not flicker
+
+A cartridge that defines `KIT_SCANLINES` (in its main file, before the kit's includes, or `-DKIT_SCANLINES` to dasm) gets a picture that does not flicker. Each row of the picture is two scanlines; the top one shows the even 8-dot strips and the bottom one the odd strips, on every frame. Every dot is lit 60 times a second, and is one scanline tall with a dark line under it, which looks like a terminal's scanlines. Pairs of characters sit a scanline apart in turn: in a sharp emulator the text has a slight wave, on a television it hardly shows. Phosphor Deep asked for it; nothing else changes, and without `KIT_SCANLINES` the kit builds byte for byte as before.
+
+How: the players sit in the even place on every frame. An ordinary `HMOVE` at the start of each bottom line moves them 8 dots right, and one at the very end of it (cycle 73) moves them 8 back, because an `HMOVE` that late moves every object 8 dots further left than its `HMxx` says. There is no `WSYNC` between a bottom line and the next top line. The kernel is 11 bytes smaller than the flicker one.
+
+What a cartridge with scanlines must know:
+
+- The bottom line starts with an `HMOVE`, so it has the 8-dot black comb at the left edge. The picture starts at dot 32, well clear of it.
+- The ball (the cursor) stays put: the kernel sets `HMBL` to 0 and `$80` around the two `HMOVE`s, and clears it after the picture.
+- The missiles move 8 dots left for every row the kit draws, because their `HMxx` are 0. Nothing in the kit uses them; a room's kernel that does must place them every frame.
+- A room's own kernel works as before (below), and must leave the players where it found them, in the even place.
+
+`make -C example test-scanlines` runs the example's test on a scanline build, then plays both builds in the checker and compares the screens dot for dot: one scanline frame against two flicker frames.
 
 ## A kernel of your own
 

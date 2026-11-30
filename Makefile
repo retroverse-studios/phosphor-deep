@@ -31,10 +31,21 @@ $(ROM): $(SRC) $(TABLES)
 	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
 	@size=$$(wc -c < $@); want=$$(( $(SLICES) * 2048 )); if [ $$size -ne $$want ]; then echo "FAIL: ROM is $$size bytes, not $$want"; exit 1; fi
 
-# Phosphor mode blends each frame with the last. The picture draws half of
-# its 8-dot strips each frame, so without it Stella shows black bars and
-# characters that blink in and out as they cross strips.
+# The picture is drawn whole on every frame (the kit's scanlines), so it
+# needs no phosphor blending.
 run: $(ROM)
-	stella -bs 3E -pp YES -ppblend 60 $(ROM)
+	stella -bs 3E -pp NO $(ROM)
 
-.PHONY: all run
+# M1: the flicker test that chose the scanlines. Fire switches between the
+# 30 Hz flicker the game used to have and the scanline picture it has now.
+# Run it with phosphor off.
+M1 := build/m1/m1.bin
+$(M1): m1/m1.asm m1/mkpic.py tools/mkdata.py
+	@mkdir -p build/m1
+	$(PY) m1/mkpic.py build/m1/pic.inc
+	dasm m1/m1.asm -Ibuild/m1 -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/m1/m1.lst -sbuild/m1/m1.sym
+m1: $(M1)
+run-m1: $(M1)
+	stella -pp NO $(M1)
+
+.PHONY: all run m1 run-m1

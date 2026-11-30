@@ -14,7 +14,7 @@ Needs dasm, Python 3 with Pillow, and Stella.
 
 ```
 make            build/phosphor-deep.bin, 32K, cartridge type 3E
-make run        play it in Stella, with phosphor blending on
+make run        play it in Stella
 ```
 
 | Control | What it does |
@@ -26,7 +26,7 @@ make run        play it in Stella, with phosphor blending on
 
 In Stella: arrow keys, Space for fire, F2 for RESET, F1 for SELECT.
 
-The picture draws half its columns on each frame, so it flickers at 30 Hz. `make run` turns on Stella's phosphor mode, which blends the two frames. Without it, every other pair of columns looks black.
+The picture does not flicker. Each row of dots is two scanlines: the top one shows the even 8-dot strips and the bottom one the odd strips, on every frame (the lab kit's `KIT_SCANLINES`). Each dot is one scanline tall with a dark line under it, like a terminal, and pairs of letters sit a scanline apart in turn. Prototype 1 flickered at 30 Hz instead; `m1/` is the test that compared the two.
 
 ## What is here
 
@@ -40,6 +40,7 @@ The picture draws half its columns on each frame, so it flickers at 30 Hz. `make
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
 | `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |
 | `m0/` | The first display experiment: 12 columns, no flicker, 8K + SuperChip |
+| `m1/` | The flicker test: the same screen with 30 Hz flicker and with scanlines, fire to switch (`make run-m1`) |
 | `Phosphor Deep Spec.md` | The design, the decisions, and what is still open |
 
 ## Credits

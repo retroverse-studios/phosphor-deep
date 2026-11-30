@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Make the screenshots for the landing page: play the cartridge in the
-headless checker along a planned route, and lay each pair of flicker frames
-over each other, as the eye sees them.
+headless checker along a planned route, and keep one frame at each stop.
+The picture is drawn whole on every frame (the kit's scanlines), so one
+frame is what the eye sees.
 
     python3 tools/shots.py            writes docs/img/*.png
 
@@ -14,7 +15,7 @@ import sys
 from collections import deque
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -97,9 +98,8 @@ def main():
     walk(gold, potion); shot("deep")
 
     frames = sorted(set(shots.values()))
-    pairs = frames + [n + 1 for n in frames]
     args = ["node", str(CHECK), str(ROM), "--cart", "3E", "--frames", str(f + 20),
-            "--shots", ",".join(map(str, sorted(pairs)))]
+            "--shots", ",".join(map(str, frames))]
     for t in taps:
         args += ["--tap", t]
     out = subprocess.run(args, capture_output=True, text=True)
@@ -107,9 +107,7 @@ def main():
     print(timing[0] if timing else out.stdout + out.stderr)
     OUT.mkdir(parents=True, exist_ok=True)
     for name, n in shots.items():
-        a = Image.open(ROOT / f"build/phosphor-deep-f{n}.png").convert("RGB")
-        b = Image.open(ROOT / f"build/phosphor-deep-f{n + 1}.png").convert("RGB")
-        ImageChops.lighter(a, b).save(OUT / f"{name}.png", optimize=True)
+        Image.open(ROOT / f"build/phosphor-deep-f{n}.png").convert("RGB").save(OUT / f"{name}.png", optimize=True)
         print(f"{name}: frame {n}")
 
 

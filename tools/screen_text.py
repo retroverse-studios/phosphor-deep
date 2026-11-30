@@ -3,9 +3,11 @@
 
     python3 tools/screen_text.py A.png [B.png]
 
-With two consecutive frames it lays them over each other first (each frame
-of the 96-dot picture draws only half of the 8-dot strips). Prints the 13
-lines; an unreadable cell prints as '?'.
+Each dot row of the picture is two scanlines; a dot counts as lit if either
+is, because the scanline picture draws the even 8-dot strips on the top line
+and the odd ones on the bottom. With two frames it lays them over each other
+first, which a flicker picture (half the strips a frame) needs. Prints the
+13 lines; an unreadable cell prints as '?'.
 """
 import sys
 from pathlib import Path
@@ -24,7 +26,9 @@ def load(paths):
     for p in paths[1:]:
         im = ImageChops.lighter(im, Image.open(p).convert("RGB"))
     sx, sy = im.width // 160, im.height // 212
-    return [[im.getpixel((x * sx, y * sy)) != (0, 0, 0) for x in range(160)] for y in range(212)]
+    lit = [[im.getpixel((x * sx, y * sy)) != (0, 0, 0) for x in range(160)] for y in range(212)]
+    # a dot row's two scanlines as one: line y counts if y or y + 1 is lit
+    return [[a or b for a, b in zip(lit[y], lit[min(y + 1, 211)])] for y in range(212)]
 
 
 def cell(lit, x0, y0, line, col):

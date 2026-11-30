@@ -47,7 +47,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 <script>
 (function () {
   'use strict';
-  var ROM = '../downloads/phosphor-deep-prototype-1.bin';
+  var ROM = '../downloads/phosphor-deep-prototype-2.bin';
   var box = document.getElementById('box'), canvas = document.getElementById('screen');
   var power = document.getElementById('power'), note = document.getElementById('note');
   var st = null, panel = null;
@@ -72,8 +72,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
         gamma: 1,
         scalingMode: S.ScalingMode.qis,
         tvEmulation: S.TvEmulation.composite,
-        phosphorLevel: 0.5,              // the 96 by 80 picture draws half its columns a frame
-        scanlineLevel: 0.2
+        phosphorLevel: 0,                // the picture is whole on every frame: nothing to blend
+        scanlineLevel: 0
       });
       await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
       panel = st.getControlPanel();
