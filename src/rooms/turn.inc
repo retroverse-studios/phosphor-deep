@@ -190,7 +190,7 @@ Damage  sta rt0
 
 ; ---------------------------------------------------------------- the player's tile
 ; Arrive: what is on the player's tile: gold, a potion, a sword, armour or
-; the treasure is taken (the tile becomes floor), and stairs say what they
+; the prize (a shard also adds 1 to attack and defence) is taken (the tile becomes floor), and stairs say what they
 ; are for. A wait arrives too, on floor: nothing.
         SUBROUTINE
 Arrive  ldx PX
@@ -199,12 +199,14 @@ Arrive  ldx PX
         sta rt0
         and #$0F
         cmp #T_STAIRS
-        beq .down
-        cmp #T_UP
+        bne .nst
+        jmp .down
+.nst    cmp #T_UP
         bcs .thing
         rts                     ; floor, a door, a corridor
-.thing  beq .up
-        cmp #T_TREASURE
+.thing  bne .nup
+        jmp .up
+.nup    cmp #T_TREASURE
         beq .trs
         cmp #T_GOLD
         bne .ng
@@ -228,11 +230,20 @@ Arrive  ldx PX
         adc GOLD+1
         sta GOLD+1
         cld
-        lda #MSG_SHARD
-        cpx #DEEP
-        bne .take
         lda #MSG_TREASURE
+        cpx #DEEP
+        beq .take
+        ldx #ATK                ; a shard's light: attack and defence + 1
+        jsr .grow               ; (SHARD_GAIN; 9 at most)
+        ldx #DEF
+        jsr .grow
+        lda #MSG_SHARD
         bne .take
+.grow   lda 0,x
+        cmp #GEAR_MAX
+        bcs .g9
+        inc 0,x
+.g9     rts
 .ng     cmp #T_POTION
         bne .gear
         lda HPMAX

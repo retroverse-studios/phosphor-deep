@@ -640,8 +640,6 @@ Row     pha
         pla
         rts
 
-ThingRooms .byte 6, 6, 8, 12, 12
-ThingTile  .byte T_GOLD, T_GOLD, T_POTION, T_SWORD, T_ARMOUR
 
 ; Spot: a random tile inside room X: its column in cx and X, its row in
 ; cy and Y.

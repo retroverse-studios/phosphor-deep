@@ -765,6 +765,8 @@ def difficulty(r):
     there), 2 HP back, or 1 if slow."""
     def waits(lab, g, n, **sw):
         for _ in range(n):
+            if g.dead:                                    # (fire after death would start a new adventure)
+                break
             g.wait()
             lab.run.frame(fire=True, **sw)
             for _ in range(35):

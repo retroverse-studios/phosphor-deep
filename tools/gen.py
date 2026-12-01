@@ -101,7 +101,8 @@ class Level:
         sx, sy = self.stairs = self.spot(self.stairs_room)
         self.put(sx, sy, T_TREASURE if depth == self.last else T_STAIRS, self.stairs_room)
         self.start = self.spot(self.start_room)
-        for t, n in ((T_GOLD, 6), (T_GOLD, 6), (T_POTION, 8), (T_SWORD, 12), (T_ARMOUR, 12)):
+        for name, n in mkdata.THINGS:
+            t = globals()[name]
             room = r.rand(n)
             if room < 6:
                 x, y = self.spot(room)

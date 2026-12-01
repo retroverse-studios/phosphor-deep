@@ -18,10 +18,11 @@ Then:
 2. The player's attack, if it was one: damage is the player's attack less
    the monster's defence, plus 0-2, at least 1. A monster hit wakes; one at
    0 HP or under is killed, and the player's most HP and HP grow by its
-   kind's gain (mkdata.MON_GAIN), to 99 at most. Otherwise what the player stands on is taken:
+   kind's gain (mkdata.MON_GAIN: only guardians'), to 99 at most. Otherwise what the player stands on is taken:
    gold (10 pieces), a potion (HP to the most), a sword (attack + 1),
    armour (defence + 1), each up to 9, or the dungeon's prize, a shard or
-   the Phosphor (its gold, and the way is up).
+   the Phosphor (its gold, and the way is up; a shard adds 1 to attack and
+   defence too).
 3. Each monster, 0 to 5. Asleep, it wakes if it can see the player (the
    player can see it): it is next to the player, or in the room the player
    is in. Awake and next to the player, it attacks (not diagonally into or
@@ -190,6 +191,9 @@ class Game:
             prize = mkdata.DUNGEONS[self.lev.dungeon][9]
             self.gold += (prize >> 4) * 1000 + (prize & 15) * 100
             self.got = True
+            if self.lev.dungeon != mkdata.DEEP:   # a shard's light: stronger, harder to hurt
+                self.atk = min(self.atk + mkdata.SHARD_GAIN, mkdata.GEAR_MAX)
+                self.dfn = min(self.dfn + mkdata.SHARD_GAIN, mkdata.GEAR_MAX)
         elif t == gen.T_GOLD:
             self.gold += 10
         elif t == gen.T_POTION:

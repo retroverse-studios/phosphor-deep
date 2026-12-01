@@ -70,7 +70,7 @@ LEVEL = [
 ]
 
 # The monsters: name (9 letters at most), letter, HP, attack, defence. Only
-# the first five are drawn by depth (MON_FIRST, MON_KINDS). The rest belong
+# the first seven are drawn by row (MON_FIRST, MON_KINDS). The rest belong
 # to dungeons (DUNGEONS): the risen dead, who rise on the way back up with a
 # shard or the Phosphor, and each dungeon's guardian, asleep on the stairs
 # down of its guard floor (the dragon) or on the shard (the others). A
@@ -80,38 +80,51 @@ MONSTERS = [
     ("KOBOLD", "K", 5, 2, 0),
     ("SNAKE", "S", 6, 3, 1),
     ("ORC", "O", 10, 4, 1),
-    ("ZOMBIE", "Z", 16, 4, 2),
-    ("WRAITH", "W", 11, 8, 2),
-    ("DRAGON", "D", 35, 6, 2),
-    ("GHOST", "G", 5, 3, 0),          # 7, the green vale's risen
-    ("GHOUL", "U", 8, 5, 1),          # 8, the amber hills'
-    ("RAT KING", "R", 12, 3, 1),      # 9-14, the guardians
-    ("SERPENT", "S", 15, 4, 1),
-    ("CHIEFTAIN", "K", 18, 5, 2),
-    ("WARLORD", "O", 24, 6, 2),
-    ("LICH", "L", 28, 7, 2),
-    ("TROLL", "T", 34, 7, 3),
+    ("ZOMBIE", "Z", 16, 5, 2),
+    ("BUGBEAR", "B", 20, 8, 3),       # 5, 6: the Ember Waste's and the Deep's own
+    ("HELLHOUND", "H", 18, 9, 3),
+    ("WRAITH", "W", 12, 11, 3),
+    ("DRAGON", "D", 42, 13, 4),
+    ("GHOST", "G", 5, 4, 0),          # the green vale's risen
+    ("GHOUL", "U", 8, 6, 1),          # the amber hills'
+    ("RAT KING", "R", 10, 3, 1),      # the guardians
+    ("SERPENT", "S", 17, 5, 1),
+    ("CHIEFTAIN", "K", 19, 6, 2),
+    ("WARLORD", "O", 22, 7, 3),
+    ("LICH", "L", 26, 10, 3),
+    ("TROLL", "T", 39, 11, 4),
 ]
 NAME_MAX = 9
-# What a kill adds to the player's most HP (and HP): the tougher, the more,
-# nothing for the risen dead. Balanced by simulation (whole games in
-# tools/rules.py with a bot).
-MON_GAIN = [1, 1, 2, 2, 3, 0, 3, 0, 0, 3, 3, 4, 4, 5, 5]
+# What a kill adds to the player's most HP (and HP): only a guardian's. The
+# hero grows by the guardians' HP and the shards' light (each adds 1 to
+# attack and defence): steady growth, whatever a floor happens to hold.
+# Balanced by simulating whole campaigns (tools/rules.py, a bot, the six
+# dungeons in the road's order and then the Deep, a death a retry from the
+# last password): the first try at a dungeon succeeds about 9 times in 10
+# in the vale, 7-9 in the hills, 6-8 in the Waste, and 3 in the Deep.
+MON_GAIN = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 4, 4, 5, 5]
+SHARD_GAIN = 1                    # attack and defence a shard adds
 # With the treasure, a level entered again stirs: its monsters wake, and
 # each empty place (not the room the player comes in to) gets a wraith, a
 # chance of CLIMB_CHANCE in 8. Wraiths are worth no HP: the climb can't be
 # farmed. Balanced by simulation: about 3 in 10 bots with the treasure die.
 CLIMB_CHANCE = 4
 HP_MAX = 99
-ZOMBIE, WRAITH, DRAGON, GHOST, GHOUL = 4, 5, 6, 7, 8
+NAMES = [m[0] for m in MONSTERS]
+ZOMBIE, WRAITH, DRAGON, GHOST, GHOUL = (NAMES.index(n) for n in ("ZOMBIE", "WRAITH", "DRAGON", "GHOST", "GHOUL"))
+RAT_KING, SERPENT, CHIEFTAIN, WARLORD, LICH, TROLL = (
+    NAMES.index(n) for n in ("RAT KING", "SERPENT", "CHIEFTAIN", "WARLORD", "LICH", "TROLL"))
 DRAGON_DEPTH, LAST_DEPTH = 8, 9   # the Deep's dragon's level; its last, with no stairs down
 TREASURE = 0x1000                 # gold the Phosphor is worth (BCD)
 # By row 0-10 (a dungeon's floor plus its ROW_ADD): the chance (in 8) of a
 # room getting a monster, and the kinds it may be, the first and how many.
-MON_CHANCE = [4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7]
-MON_FIRST = [0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 3]
-MON_KINDS = [2, 2, 2, 3, 3, 3, 3, 2, 2, 2, 2]
-ROW_MAX = 10
+MON_CHANCE = [4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 7]
+MON_FIRST = [0, 0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5]
+MON_KINDS = [2, 2, 3, 3, 2, 3, 2, 2, 2, 3, 2, 2]
+ROW_MAX = 11
+# How the things on a floor are placed: each, in turn, in a random room of
+# THING_ROOMS (6 are real rooms; a number past them means none this time).
+THINGS = [("T_GOLD", 6), ("T_GOLD", 6), ("T_POTION", 8), ("T_SWORD", 48), ("T_ARMOUR", 48)]
 
 # The world: three regions, two dungeons in each, and the Phosphor Deep.
 REGIONS = ["THE GREEN VALE", "THE AMBER HILLS", "THE EMBER WASTE", "FAR BEYOND THE WASTE"]
@@ -122,13 +135,13 @@ REGIONS = ["THE GREEN VALE", "THE AMBER HILLS", "THE EMBER WASTE", "FAR BEYOND T
 # The six lesser dungeons are the same place every visit: each floor is made
 # from FLOOR_SEEDS. The Deep is new every time.
 DUNGEONS = [
-    ("THE OLD BARROW", 0, 4, 0, 9, 0, GHOST, 3, 0xCA, 0x01),
-    ("THE SUNKEN WELL", 0, 4, 1, 10, 0, GHOST, 3, 0xC8, 0x01),
-    ("THE COPPER MINE", 1, 5, 2, 11, 0, GHOUL, 3, 0x2A, 0x01),
-    ("THE GOBLIN WARREN", 1, 5, 3, 12, 0, GHOUL, 4, 0x28, 0x01),
-    ("THE ASH CRYPT", 2, 6, 3, 13, 0, ZOMBIE, 4, 0x46, 0x01),
-    ("THE BLACK KEEP", 2, 6, 4, 14, 0, ZOMBIE, 4, 0x44, 0x01),
-    ("THE PHOSPHOR DEEP", 3, 9, 0, DRAGON, DRAGON_DEPTH, WRAITH, 4, 0, 0x10),
+    ("THE OLD BARROW", 0, 4, 0, RAT_KING, 0, GHOST, 3, 0xCA, 0x01),
+    ("THE SUNKEN WELL", 0, 4, 1, SERPENT, 0, GHOST, 3, 0xC8, 0x01),
+    ("THE COPPER MINE", 1, 5, 2, CHIEFTAIN, 0, GHOUL, 3, 0x2A, 0x01),
+    ("THE GOBLIN WARREN", 1, 5, 3, WARLORD, 0, GHOUL, 4, 0x28, 0x01),
+    ("THE ASH CRYPT", 2, 6, 4, LICH, 0, ZOMBIE, 4, 0x46, 0x01),
+    ("THE BLACK KEEP", 2, 6, 5, TROLL, 0, ZOMBIE, 4, 0x44, 0x01),
+    ("THE PHOSPHOR DEEP", 3, 9, 3, DRAGON, DRAGON_DEPTH, WRAITH, 4, 0, 0x10),
 ]
 DEEP = 6
 SHARDS_NEEDED = 4                 # shards that open the Deep; each more holds back a wraith in 8
@@ -275,6 +288,7 @@ def write_data(out):
     lines.append(f"NMON = {NMON}\nMON_COL = {MON_COL}\nAWAKE = {AWAKE}\nSHOWN = {SHOWN}")
     lines.append(f"REC_ROW = {REC_ROW}\nREC_DOWN = {REC_DOWN}\nREC_SEED = {REC_SEED}\nREC_UP = {REC_UP}")
     lines.append(f"P_ATK = {P_ATK}\nP_DEF = {P_DEF}\nGEAR_MAX = {GEAR_MAX}")
+    lines.append(f"SHARD_GAIN = {SHARD_GAIN}")
     lines.append(f"WRAITH = {WRAITH}\nDRAGON = {DRAGON}\nTREASURE = ${TREASURE:04X}\nROW_MAX = {ROW_MAX}")
     lines.append(f"NDUN = {len(DUNGEONS)}\nDEEP = {DEEP}\nSHARDS_NEEDED = {SHARDS_NEEDED}\nFLOORS_MAX = {FLOORS_MAX}")
     import password
@@ -365,7 +379,11 @@ def write_gen(out):
     lines.append("; last), the risen dead and their chance, the last floor")
     for i, name in ((3, "DunRow"), (4, "DunGuard"), (5, "DunGFloor"), (6, "DunRisen"), (7, "DunRChance"), (2, "DunLast")):
         lines.append(f"{name.ljust(10)} .byte " + ",".join(str(d[i]) for d in DUNGEONS))
-    lines.append("; by row 0-10")
+    lines.append("; the things on a floor, in turn: of how many rooms, and which")
+    lines.append("ThingRooms .byte " + ",".join(str(n) for _, n in THINGS))
+    lines.append("ThingTile  .byte " + ",".join(t for t, _ in THINGS))
+    lines.append(f"NTHINGS = {len(THINGS)}")
+    lines.append("; by row 0-ROW_MAX")
     lines.append("MonChance .byte " + ",".join(map(str, MON_CHANCE)))
     lines.append("MonFirst .byte " + ",".join(map(str, MON_FIRST)))
     lines.append("MonKinds .byte " + ",".join(map(str, MON_KINDS)))
