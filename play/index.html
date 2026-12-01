@@ -5,46 +5,95 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Phosphor Deep: play in the browser</title>
 <meta name="description" content="Phosphor Deep, a roguelike for the Atari 2600, running on an Atari 2600 emulator in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 7' shape-rendering='crispEdges'%3E%3Crect width='5' height='7' fill='%23060a07'/%3E%3Cpath d='M2 1h1v1H2zM1 2h1v1H1zM3 2h1v1H3zM1 3h3v1H1zM1 4h1v1H1zM2 5h2v1H2z' fill='%236fd26f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#060a07;--panel:#0b120d;--line:#1d2b20;--glow:#6fd26f;--amber:#d2a44a;--body:#c4d4c6;--dim:#7f9583;--red:#d05a4a}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{background:var(--bg);color:var(--body);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.45;
-     display:flex;flex-direction:column;align-items:center}
-#box{position:relative;width:min(100vw,calc((100vh - 150px)*4/3));aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
+body{background:var(--bg);color:var(--body);font-family:'VT323',ui-monospace,Menlo,Consolas,monospace;font-size:1.25rem;line-height:1.35;min-height:100vh}
+a{color:var(--amber);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem 1.2rem;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+.wordmark{font-family:'Press Start 2P',monospace;font-size:.75rem;color:var(--glow)}
+.nav-links a{margin-left:1.2rem;color:var(--body)}
+.nav-links a:hover{color:var(--amber)}
+
+/* the screen, with the controls beside it; the screen as big as the window's height allows */
+.player{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.25rem;align-items:start;
+        max-width:calc((100vh - 6.5rem) * 4 / 3 + 20.25rem);margin:1rem auto;padding:0 1rem}
+@media (max-width:860px){.player{grid-template-columns:minmax(0,1fr);max-width:none}}
+#box{position:relative;width:100%;aspect-ratio:4/3;background:#000;border:1px solid var(--line);
+     box-shadow:0 0 0 5px var(--panel),0 0 0 6px var(--line),0 0 40px rgba(111,210,111,.08)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#box:focus-within{box-shadow:0 0 0 5px var(--panel),0 0 0 6px var(--glow),0 0 40px rgba(111,210,111,.12)}
 #power{position:absolute;inset:0;margin:auto;width:13em;height:3.2em;background:var(--bg);color:var(--glow);
-       border:2px solid var(--glow);font:inherit;font-size:1.1em;letter-spacing:.12em;cursor:pointer}
+       border:2px solid var(--glow);font:inherit;font-size:1.2em;letter-spacing:.12em;cursor:pointer}
 #power:hover{background:var(--glow);color:#031003}
 #power[disabled]{cursor:default;opacity:.8}
 #box.on #power{display:none}
-#bar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;padding:.6rem .5rem .3rem}
-#bar button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.3rem .7rem;font:inherit;cursor:pointer}
-#bar button:hover{border-color:var(--glow);color:var(--glow)}
-#bar button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
-#keys{color:var(--dim);font-size:.9em;text-align:center;padding:.2rem .6rem .6rem;max-width:60rem}
-#keys b{color:var(--body);font-weight:normal}
-#note{color:var(--red);min-height:1.2em;text-align:center}
+#note{color:var(--red);min-height:1.2em;margin-top:.5rem}
+
+.side{background:var(--panel);border:1px solid var(--line);padding:.9rem 1rem 1rem}
+.side h2{font-family:'Press Start 2P',monospace;font-size:.62rem;letter-spacing:.08em;color:var(--glow);margin:1.1rem 0 .55rem}
+.side h2:first-child{margin-top:0}
+.controls{width:100%;border-collapse:collapse;font-size:1.05rem}
+.controls td{padding:.28rem 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--dim)}
+.controls td:first-child{color:var(--body);white-space:nowrap;padding-right:.7rem}
+kbd{font:inherit;font-size:.95rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;
+    padding:0 .3rem;background:var(--bg);color:var(--body)}
+.switches{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.switches button{background:var(--bg);color:var(--body);border:1px solid var(--line);padding:.35rem .4rem;
+                 font:inherit;font-size:1.05rem;letter-spacing:.04em;cursor:pointer}
+.switches button:hover:not([disabled]){border-color:var(--glow);color:var(--glow)}
+.switches button[disabled]{opacity:.45;cursor:default}
+.switches button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.switches .wide{grid-column:1 / -1}
+.keys{color:var(--dim);font-size:1.02rem;margin-top:.55rem}
+.keys b{color:var(--body);font-weight:normal}
 </style>
 </head>
 <body>
-<div id="box">
-  <canvas id="screen" tabindex="0"></canvas>
-  <button id="power">POWER ON</button>
-</div>
-<div id="bar">
-  <button id="reset" title="The console's RESET switch: a new game from the first level">RESET</button>
-  <button id="select" title="The console's SELECT switch: back to the title">SELECT</button>
-  <button id="pause" aria-pressed="false" title="The console's colour switch: B/W pauses the game">PAUSE</button>
-  <button id="full">Full screen</button>
-</div>
-<p id="note"></p>
-<p id="keys">
-  Click the picture first. The <b>arrow keys</b> (or <b>W</b>, <b>A</b>, <b>S</b>, <b>D</b>) walk one square at a time; hold one to keep walking.
-  Hold two at once to walk diagonally, but never through a doorway. <b>Space</b> is the fire button: it starts the game, and on <b>&gt;</b> it takes you down the stairs.
-  On the title, <b>OPTIONS</b> chooses scanlines or flicker, sound, the phosphor's colour and how fast a held stick walks. <b>PAUSE</b> is the console's colour switch.
-  <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>Enter</b> is full screen. A gamepad works too.
-</p>
+<nav class="nav">
+  <a class="wordmark" href="../">PHOSPHOR DEEP</a>
+  <span class="nav-links"><a href="../">The game</a><a href="https://github.com/retroverse-studios/phosphor-deep/blob/main/MANUAL.md">The manual</a></span>
+</nav>
+
+<main class="player">
+  <div>
+    <div id="box">
+      <canvas id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space."></canvas>
+      <button id="power" type="button">POWER ON</button>
+    </div>
+    <p id="note"></p>
+  </div>
+
+  <aside class="side">
+    <h2>CONTROLS</h2>
+    <table class="controls">
+      <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td>Walk a square, or hold to keep walking. <kbd>WASD</kbd> too</td></tr>
+      <tr><td>Two at once</td><td>Step diagonally, but never through a doorway</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>The button: choose, go in, or wait a turn</td></tr>
+      <tr><td><kbd>Space</kbd> on <b>&gt;</b> <b>&lt;</b></td><td>Down the stairs, or up with the prize</td></tr>
+      <tr><td>On the map</td><td>The stick chooses a dungeon, <kbd>Space</kbd> goes in</td></tr>
+      <tr><td>CONTINUE</td><td><kbd>↑</kbd><kbd>↓</kbd> change a letter, <kbd>←</kbd><kbd>→</kbd> move along</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET. <kbd>Shift</kbd>+<kbd>Space</kbd> is SELECT, <kbd>Enter</kbd> full screen</td></tr>
+    </table>
+
+    <h2>CONSOLE</h2>
+    <div class="switches" role="group" aria-label="Console switches">
+      <button id="reset" type="button" disabled title="A new adventure, from nothing (Shift+Enter)">RESET</button>
+      <button id="select" type="button" disabled title="Back to the title (Shift+Space)">SELECT</button>
+      <button id="pause" type="button" disabled aria-pressed="false" title="The colour switch: B/W pauses the game">PAUSE</button>
+      <button id="full" type="button" disabled title="Full screen (Enter)">FULL SCREEN</button>
+      <button id="left" type="button" disabled aria-pressed="false" title="The left difficulty switch. At A, monsters hit one point harder">LEFT: B</button>
+      <button id="right" type="button" disabled aria-pressed="false" title="The right difficulty switch. At A, you heal half as fast">RIGHT: B</button>
+    </div>
+    <p class="keys"><b>RESET</b> is a new adventure, <b>SELECT</b> the title: both lose what no password holds. At A, <b>LEFT</b> makes monsters hit harder and <b>RIGHT</b> slows healing.</p>
+    <p class="keys">Sound, colour, flicker and walking speed are in <b>OPTIONS</b> on the title. A gamepad works too.</p>
+  </aside>
+</main>
 
 <script src="stellerator-embedded.js"></script>
 <script>
@@ -53,13 +102,32 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
   var ROM = '../downloads/phosphor-deep-prototype-9.bin';
   var box = document.getElementById('box'), canvas = document.getElementById('screen');
   var power = document.getElementById('power'), note = document.getElementById('note');
-  var pause = document.getElementById('pause');
+  var pause = document.getElementById('pause'), left = document.getElementById('left'), right = document.getElementById('right');
   var st = null, panel = null;
 
   function hold(sw) {                      // a console switch pressed for a moment
     if (!sw) return;
     sw.toggle(true);
     setTimeout(function () { sw.toggle(false); }, 150);
+    canvas.focus();
+  }
+  // The switches as they stand (the keyboard can change them too). A
+  // difficulty switch reads true at B; the colour switch reads true at B/W.
+  function show() {
+    if (!panel) return;
+    var paused = panel.color().read();
+    pause.setAttribute('aria-pressed', String(paused));
+    pause.textContent = paused ? 'PAUSED' : 'PAUSE';
+    [[left, 'LEFT', panel.difficultyPlayer1()], [right, 'RIGHT', panel.difficultyPlayer2()]].forEach(function (d) {
+      var a = !d[2].read();
+      d[0].setAttribute('aria-pressed', String(a));
+      d[0].textContent = d[1] + ': ' + (a ? 'A' : 'B');
+    });
+  }
+  function flip(sw) {
+    if (!panel) return;
+    sw.toggle(!sw.read());
+    show();
     canvas.focus();
   }
 
@@ -81,7 +149,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
       });
       await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
       panel = st.getControlPanel();
+      panel.difficultyPlayer1().toggle(true);   // both difficulty switches at B, as a console usually stands
+      panel.difficultyPlayer2().toggle(true);
       box.classList.add('on');
+      document.querySelectorAll('.switches button').forEach(function (b) { b.disabled = false; });
+      show();
+      setInterval(show, 500);
       canvas.focus();
       window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
       window.pd = st;
@@ -96,13 +169,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
   power.addEventListener('click', start);
   document.getElementById('reset').addEventListener('click', function () { hold(panel && panel.reset()); });
   document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
-  pause.addEventListener('click', function () {   // flip the colour switch; the cartridge pauses on B/W
-    if (!panel) return;
-    var sw = panel.color();
-    sw.toggle(!sw.read());
-    pause.setAttribute('aria-pressed', pause.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
-    canvas.focus();
-  });
+  pause.addEventListener('click', function () { panel && flip(panel.color()); });   // the cartridge pauses on B/W
+  left.addEventListener('click', function () { panel && flip(panel.difficultyPlayer1()); });
+  right.addEventListener('click', function () { panel && flip(panel.difficultyPlayer2()); });
   document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
   // the keys that play should not scroll the page
   window.addEventListener('keydown', function (e) {
