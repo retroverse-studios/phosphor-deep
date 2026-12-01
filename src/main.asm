@@ -12,6 +12,7 @@ SL_DEEP         = 3             ; the game
 SL_OPTS         = 4             ; the options page
 SL_GEN          = 5             ; the level slice: the generator, the monsters' turn
 SL_TEXT         = 6             ; the text slice: composing the screen's lines, and the text
+SL_TURN         = 7             ; the turn's slice: the monsters' turn after the player's
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 
         include "kit_defs.inc"
@@ -48,6 +49,8 @@ OPTSZP_END
         ENDIF
 ZPEND   = DEEPZP_END
 
+        include "rooms/rand.inc"
+
         seg code
 
         org SL_MENU * $800
@@ -75,7 +78,6 @@ ZPEND   = DEEPZP_END
         org SL_GEN * $800
         rorg $F000
         include "rooms/gen.inc"
-        include "rooms/turn.inc"
         ECHO "slice 5, level:", [$F800 - *]d, "bytes free"
 
         org SL_TEXT * $800
@@ -87,8 +89,17 @@ ZPEND   = DEEPZP_END
             ERR
         ENDIF
 
-        org 7 * $800
+        org SL_TURN * $800
         rorg $F000
-        ds (SLICES - 8) * $800, $FF
+        include "rooms/turn.inc"
+        ECHO "slice 7, turn:", [$F800 - *]d, "bytes free"
+        IF TurnGo != FarGo
+            ECHO "TurnGo must be at FarGo's address"
+            ERR
+        ENDIF
+
+        org 8 * $800
+        rorg $F000
+        ds (SLICES - 9) * $800, $FF
 
         include "kit_fixed.inc"

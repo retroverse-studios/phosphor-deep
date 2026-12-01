@@ -1,5 +1,6 @@
-; Phosphor Deep: the turn after the player's, in the level slice (FarCall
-; routine 1). tools/rules.py is its model, draw for draw: read that first.
+; Phosphor Deep: the turn after the player's, in a slice of its own (SL_TURN:
+; FarSlice routine 0). tools/rules.py is its model, draw for draw: read that
+; first.
 ;
 ; The player's move (deep.inc) starts a turn: MTURN 0, and ATTN the monster
 ; attacked, or $FF. Each unit is one step of it:
@@ -24,6 +25,17 @@ nx      = lbuf+8                ; where it goes
 ny      = lbuf+9
 tdx     = lbuf+10               ; Try: the step
 tdy     = lbuf+11
+
+; TurnGo: routine X of this slice, for FarSlice (at FarGo's address).
+        SUBROUTINE
+TurnGo  lda TrnHi,x
+        pha
+        lda TrnLo,x
+        pha
+        rts
+
+TrnLo   .byte <(TurnUnit-1)
+TrnHi   .byte >(TurnUnit-1)
 
         SUBROUTINE
 TurnUnit
@@ -169,8 +181,8 @@ Say     ldy mk
 ; Damage: A = attack less defence in; A + 0-2, at least 1, out.
 Damage  sta rt0
         lda #3
-        jsr RandN
-        adc rt0                 ; (RandN leaves carry clear)
+        jsr TRandN
+        adc rt0                 ; (TRandN leaves carry clear)
         bmi .one
         bne .x
 .one    lda #1
@@ -570,3 +582,10 @@ TSound  lda OPT_SOUND
 
 TBit    .byte 1, 2, 4, 8, 16, 32, 64, 128
         SUBROUTINE
+
+; TRandN: the level slice's RandN, the same routine (rand.inc).
+        SUBROUTINE
+TRandN  RANDN_BODY
+
+        SUBROUTINE
+        include "turn_data.inc"

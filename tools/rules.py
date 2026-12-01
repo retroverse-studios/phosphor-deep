@@ -128,7 +128,29 @@ class Game:
             self.rng = other.rng
             up = other.lev.depth > self.lev.depth
             self.px, self.py = self.lev.stairs if up else self.lev.start
+            if self.got:
+                self.stir()
         return self
+
+    def stir(self):
+        """A level entered again with the treasure: every monster on it wakes,
+        and each empty place but the player's room may get an awake wraith
+        (a chance of mkdata.CLIMB_CHANCE in 8), in its room, unless another
+        monster stands where it would go."""
+        here = self.room(self.px, self.py)
+        kind = mkdata.WRAITH
+        for n in range(gen.NMON):
+            m = self.mons[n]
+            if m:
+                m[4] |= AWAKE
+                continue
+            if n == here or self.rng.rand(8) >= mkdata.CLIMB_CHANCE:
+                continue
+            x0, y0, x1, y1 = self.lev.rooms[n]
+            x = x0 + 1 + self.rng.rand(x1 - x0 - 1)
+            y = y0 + 1 + self.rng.rand(y1 - y0 - 1)
+            if self.monster_at(x, y) is None:
+                self.mons[n] = [x, y, kind, mkdata.MONSTERS[kind][2], AWAKE]
 
     # ------------------------------------------------------------ the turn
     def turn(self, attack):

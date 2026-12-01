@@ -102,6 +102,9 @@ class Play:
         if "dragon" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
                 and self.z("MNAME") == mkdata.DRAGON and self.z("DEPTH") == mkdata.DRAGON_DEPTH:
             self.shot("dragon")
+        if "risen" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
+                and self.z("MNAME") == mkdata.WRAITH:
+            self.shot("risen")
 
     def shot(self, name):
         f = self.lab.n - GAP + SETTLE
@@ -310,7 +313,7 @@ def to_end(p):
     assert p.z("RST") == 3, "the player did not get out"
     p.run_to(p.lab.n + 100)
     p.shot("win")
-    for name in ("start", "gold", "stairs", "down", "fight", "gear", "amber", "deep", "dragon", "treasure", "win"):
+    for name in ("start", "gold", "stairs", "down", "fight", "gear", "amber", "deep", "dragon", "treasure", "risen", "win"):
         assert name in p.shots, f"no {name} shot"
 
 

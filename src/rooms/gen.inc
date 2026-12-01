@@ -1,6 +1,5 @@
-; Phosphor Deep: the dungeon generator, in the level slice (with the
-; monsters' turn, turn.inc). The game calls in through FarCall, in the fixed
-; slice: X = 0 the generator's next unit, 1 the turn's.
+; Phosphor Deep: the dungeon generator, in the level slice. The game calls
+; in through FarCall, in the fixed slice: X = 0 the generator's next unit.
 ;
 ; tools/gen.py is its model, draw for draw: read that first. The level is
 ; 24 by 11 tiles in a 3 by 2 grid of cells, one room a cell, corridors to
@@ -18,7 +17,9 @@
 ;      sword, armour (each may not be there); 6-11: room GI-6's monster,
 ;      or none
 ;   5  the level's record (Keep), then GEN_DONE
-;   6  (GEN_LOAD) a level made before, entered again (Load), then GEN_DONE
+;   6  (GEN_LOAD) a level made before, entered again (Load), then 7
+;   7  (GEN_STIR) GI 0-5: monster GI wakes, or a wraith may rise in its
+;      place (Stir: only ever with the treasure), then GEN_DONE
 ;
 ; Its scratch is lbuf's 12 bytes: nothing is drawn while a level is made.
 
@@ -46,8 +47,8 @@ FarGo   lda FarHi,x
         pha
         rts
 
-FarLo   .byte <(GenUnit-1), <(TurnUnit-1)
-FarHi   .byte >(GenUnit-1), >(TurnUnit-1)
+FarLo   .byte <(GenUnit-1)
+FarHi   .byte >(GenUnit-1)
 
 ; GenUnit: the next unit.
 GenUnit ldx GSTEP
@@ -57,8 +58,8 @@ GenUnit ldx GSTEP
         pha
         rts
 
-GenLo   .byte <(PlanRoom-1), <(ClearRow-1), <(RoomRow-1), <(Link-1), <(Items-1), <(Keep-1), <(Load-1)
-GenHi   .byte >(PlanRoom-1), >(ClearRow-1), >(RoomRow-1), >(Link-1), >(Items-1), >(Keep-1), >(Load-1)
+GenLo   .byte <(PlanRoom-1), <(ClearRow-1), <(RoomRow-1), <(Link-1), <(Items-1), <(Keep-1), <(Load-1), <(Stir-1)
+GenHi   .byte >(PlanRoom-1), >(ClearRow-1), >(RoomRow-1), >(Link-1), >(Items-1), >(Keep-1), >(Load-1), >(Stir-1)
 
 ; ---------------------------------------------------------------- 0: the plan
         SUBROUTINE
@@ -520,9 +521,83 @@ Load    ldx #23
         ldy #REC_ROW
         jsr MapGet
         sta PY
+        lda #GEN_STIR           ; (a level is only entered again with the
+        sta GSTEP               ; treasure: it stirs)
+        lda #0
+        sta GI
+        rts
+
+; Stir: place GI of a level entered again with the treasure. A monster
+; there wakes. An empty one, not the player's room, may get a wraith,
+; awake (a chance of CLIMB_CHANCE in 8), at a random tile of its room
+; unless another monster is on it. tools/rules.py (stir) is its model.
+        SUBROUTINE
+Stir    lda GI
+        clc
+        adc #MON_COL
+        sta gw                  ; its fields' column
+        tax
+        ldy #F_Y
+        jsr MapGet
+        cmp #$FF
+        beq .empty
+        ldy #F_FLAGS            ; a monster: awake
+        jsr MapGet
+        ora #AWAKE
+        ldy #F_FLAGS
+        jsr MapPut
+        jmp .next
+.empty  ldx PX                  ; the player's room: none
+        ldy PY
+        jsr MapGet
+        lsr
+        lsr
+        lsr
+        lsr
+        and #7
+        cmp GI
+        beq .next
+        lda #8
+        jsr RandN
+        cmp #CLIMB_CHANCE
+        bcs .next
+        ldx GI
+        jsr Spot
+        lda cx                  ; another monster there: none
+        sta rp
+        lda cy
+        sta rp+1
+        ldx #NMON-1
+.at     lda rp+1
+        jsr MonRow
+        bcs .free
+        cmp rp
+        beq .next
+        dex
+        bpl .at
+.free   ldx gw
+        lda cx
+        ldy #F_X
+        jsr MapPut
+        lda cy
+        ldy #F_Y
+        jsr MapPut
+        lda #WRAITH
+        ldy #F_KIND
+        jsr MapPut
+        lda MonHP+WRAITH
+        ldy #F_HP
+        jsr MapPut
+        lda #AWAKE
+        ldy #F_FLAGS
+        jsr MapPut
+.next   inc GI
+        lda GI
+        cmp #NMON
+        bne .x
         lda #GEN_DONE
         sta GSTEP
-        rts
+.x      rts
 
 ThingRooms .byte 6, 6, 8, 12, 12
 ThingTile  .byte T_GOLD, T_GOLD, T_POTION, T_SWORD, T_ARMOUR
@@ -558,34 +633,10 @@ InRow   lda RoomY1,x
         rts
 
 ; ---------------------------------------------------------------- random numbers
-; RandN: A = n (1-255) in, a random number 0 to n-1 out: the next random
-; byte (a 16-bit xorshift, 7, 9, 8) times n, the high byte. X kept, Y lost.
-; Carry clear after.
+; RandN: A = n (1-255) in, a random number 0 to n-1 out (rand.inc). The
+; turn's slice has the same routine (TRandN).
         SUBROUTINE
-RandN   sta gm
-        lda RNG+1
-        lsr
-        lda RNG
-        ror
-        eor RNG+1
-        sta RNG+1
-        ror
-        eor RNG
-        sta RNG
-        eor RNG+1
-        sta RNG+1
-        sta gr
-        lda #0
-        ldy #8
-        lsr gm
-.l      bcc .s
-        clc
-        adc gr
-.s      ror
-        ror gm
-        dey
-        bne .l
-        clc
-        rts
+RandN   RANDN_BODY
+
         SUBROUTINE              ; (the next file starts its own labels)
-        include "turn_data.inc"
+        include "gen_data.inc"

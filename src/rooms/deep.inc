@@ -24,8 +24,7 @@ LIGHT_TICKS     = 14
 TURN_TICKS      = 27
 DEAD_WAIT       = 60            ; frames before fire starts a new game
 
-FAR_GEN         = 0             ; FarCall's routines
-FAR_TURN        = 1
+FAR_GEN         = 0             ; FarCall's routine
 TEXT_COMPOSE    = 0             ; the text slice's (FarSlice)
 
 SND_BUMP        = 0
@@ -162,8 +161,9 @@ DeepWork
         bmi .find               ; (it uses lbuf)
         TIME_LEFT TURN_TICKS
         bcc .out
-        ldx #FAR_TURN
-        jsr FarCall
+        ldx #0                  ; (TurnUnit)
+        lda #SL_TURN
+        jsr FarSlice
         jmp .units
 .find   TIME_LEFT COMPOSE_TICKS
         bcc .out
@@ -180,8 +180,9 @@ DeepWork
 ; tests/levels.py has seen, + 2 or more. A corridor is 10 tiles at most.
 ; The last is Reveal's, once the level is made (GSTEP = GEN_DONE).
 GEN_LOAD = 6                    ; entering a level made before
-GEN_DONE = 7
-GenTicks .byte 27, 30, 16, 32, 23, 35, 28, 20
+GEN_STIR = 7                    ; and its monsters stirring
+GEN_DONE = 8
+GenTicks .byte 27, 30, 16, 32, 23, 35, 28, 24, 20
 
 ; ---------------------------------------------------------------- input
         SUBROUTINE

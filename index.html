@@ -156,14 +156,14 @@ section p + p{margin-top:.8rem}
         <em>24 characters a line, 13 lines</em>, every one of them put there by the console's own 6507.
         Rooms light up as you walk in. Corridors show only what you have passed. Letters that are not you come after you.
         And the deeper you go, the hotter the glass burns: <em>green, then amber, then red.</em>
-        Eight floors down a dragon sleeps on the stairs. Under it is the treasure, and the long climb back to the daylight.
+        Eight floors down a dragon sleeps on the stairs. Under it is the treasure, and the long climb back to the daylight, with the dead rising behind you.
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-7.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-8.bin" download>&#9660; Download the ROM</a>
       </div>
       <p class="facts">
-        <span>Prototype 7</span>
+        <span>Prototype 8</span>
         <span>32K cartridge, type 3E</span>
         <span>NTSC</span>
         <span>1 player</span>
@@ -270,11 +270,17 @@ section p + p{margin-top:.8rem}
         <h3>THE TREASURE! CLIMB OUT!</h3>
         <p>The bottom floor has no stairs down, only the <code>*</code>. It is worth a thousand gold, and now every <code>&lt;</code> leads up.</p>
       </div>
+      <div class="game red">
+        <img src="docs/img/risen.png" width="640" height="424" alt="Back on floor 8 on the way up, the dragon's room empty now. In the corridor below it the @ stands beside a W, a wraith. THE WRAITH HITS YOU. and HP30/39" loading="lazy">
+        <p class="num">DLVL 8</p>
+        <h3>THE WRAITH HITS YOU</h3>
+        <p>The treasure wakes the dead. Every floor you climb back into is awake, and wraiths rise in its empty rooms: hard hitters, and worth nothing to kill.</p>
+      </div>
       <div class="game">
-        <img src="docs/img/win.png" width="640" height="424" alt="A sun drawn in characters over the words OUT OF THE DEEP AND INTO THE DAYLIGHT, WITH THE TREASURE AND $1050 IN GOLD. YOU ESCAPE! PRESS FIRE. at the top, and HP51/51 DL 1 at the bottom" loading="lazy">
+        <img src="docs/img/win.png" width="640" height="424" alt="A sun drawn in characters over the words OUT OF THE DEEP AND INTO THE DAYLIGHT, WITH THE TREASURE AND $1050 IN GOLD. YOU ESCAPE! PRESS FIRE. at the top, and HP18/54 DL 1 at the bottom" loading="lazy">
         <p class="num">DLVL 1</p>
         <h3>YOU ESCAPE!</h3>
-        <p>Up through every floor, each as you left it, and out of the first. The daylight, and your gold.</p>
+        <p>Up through every floor, each as you left it, and out of the first, with 18 hit points to spare. The daylight, and your gold.</p>
       </div>
       <div class="game amber">
         <img src="docs/img/tomb.png" width="640" height="424" alt="A tombstone drawn in amber characters: REST IN PEACE, $0060, DLVL 5, and under it KILLED BY THE ZOMBIE. YOU DIE. PRESS FIRE. at the top, HP00/36 at the bottom" loading="lazy">
@@ -316,6 +322,7 @@ section p + p{margin-top:.8rem}
       <div data-g="S"><span><b>Snake</b>6 HP. Floors 3 to 6.</span></div>
       <div data-g="O"><span><b>Orc</b>10 HP. Floors 4 to 9.</span></div>
       <div data-g="Z"><span><b>Zombie</b>16 HP. Floors 5 to 9.</span></div>
+      <div data-g="W"><span><b>Wraith</b>11 HP, and it hits hard. Only on the way back up.</span></div>
       <div data-g="D"><span><b>Dragon</b>35 HP. Asleep on the stairs down of floor 8.</span></div>
     </div>
     <div class="depths">
@@ -337,7 +344,7 @@ section p + p{margin-top:.8rem}
       <div class="f"><b>Arm yourself</b><span>Step on a <code>)</code> for a sword, one more point of attack. Step on a <code>[</code> for armour, one more point of defence. You start at 3 and 1, and each goes up to 9. Damage is attack less defence, plus nought to two, and never less than one.</span></div>
       <div class="f"><b>Wait</b><span>Press the button anywhere but the stairs and you stand still for a turn. Let them come to you. Every 8 turns you get a hit point back.</span></div>
       <div class="f"><b>Go down</b><span>Stand on the <code>&gt;</code> and press the button. The next floor is a new dungeon, and it starts dark. On floor 8 the dragon sleeps on the stairs: it has to go.</span></div>
-      <div class="f"><b>Climb out</b><span>Floor 9 has no stairs down, only the treasure <code>*</code>. Take it, and every <code>&lt;</code> leads up: each floor is just as you left it, and you come in on its stairs down. Press the button on floor 1's <code>&lt;</code> and you are out, with your gold.</span></div>
+      <div class="f"><b>Climb out</b><span>Floor 9 has no stairs down, only the treasure <code>*</code>. Take it, and every <code>&lt;</code> leads up: each floor is just as you left it, and you come in on its stairs down. But the treasure wakes the dead: on every floor you climb into, the monsters are awake and wraiths rise, and a wraith is worth no hit points. Press the button on floor 1's <code>&lt;</code> and you are out, with your gold.</span></div>
       <div class="f"><b>Die</b><span>At 0 hit points the game is over, and there is no saving it. A tombstone, then the button starts again from the top.</span></div>
       <div class="f"><b>Read the screen</b><span>The top line is the message. The bottom line is your hit points, your gold, your attack <code>)</code> and defence <code>[</code>, and how deep you are. Everything between is the map.</span></div>
       <div class="f"><b>The console</b><span>RESET starts again from the first floor. SELECT goes back to the title. The colour switch at B/W pauses the game, and back at colour it goes on. The left difficulty switch at A makes every monster hit one point harder; the right one at A makes you heal half as fast. Both are in OPTIONS too.</span></div>
@@ -380,11 +387,11 @@ section p + p{margin-top:.8rem}
 <section id="next">
   <div class="container">
     <h2>STILL TO COME</h2>
-    <p>Prototype 7 is the whole game, from the first room to the daylight. What is left is polish.</p>
+    <p>Prototype 8 is the whole game, from the first room to the daylight, and the way home is a fight. Next, it becomes a world.</p>
     <div class="feat todo" style="margin-top:1.3rem">
-      <div class="f"><b>A harder way home</b><span>The climb back up is quiet: the monsters you left behind are where you left them. It should not be that easy.</span></div>
-      <div class="f"><b>A proper title</b><span>A title screen worth the name, and a few more sounds.</span></div>
-      <div class="f"><b>The numbers</b><span>Hit points, damage and how often things turn up, tuned by playing it more.</span></div>
+      <div class="f"><b>A map of the world</b><span>The title becomes a chart of the land, drawn in dots like the maps in old fantasy books, and you choose where to go.</span></div>
+      <div class="f"><b>Places with names</b><span>Three regions, a green vale, amber hills and a red dark realm, with two dungeons in each. Every dungeon is the same place each time you go in, with its own guardian at the bottom.</span></div>
+      <div class="f"><b>One hero, and the Deep</b><span>Your hit points, sword and armour go with you from dungeon to dungeon. Conquer enough of them and the Phosphor Deep opens: nine floors, new every time, the dragon and the treasure.</span></div>
     </div>
   </div>
 </section>
@@ -393,7 +400,7 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/phosphor-deep-prototype-7.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 7, the whole game: nine random floors, swords and armour, monsters that chase you and fight, the dragon, the treasure and the climb back out. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="downloads/phosphor-deep-prototype-8.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 8, the whole game: nine random floors, swords and armour, monsters that chase you and fight, the dragon, the treasure, and the climb back out with the dead rising. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
       <a href="downloads/phosphor-deep-prototype-1.bin" download><b>&#9660; Prototype 1</b><span>The same game as it was first, drawing half the screen a frame at 30 Hz. Turn on Stella's phosphor mode for it.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the Python tools that make the level and the font, and the tests. MIT licence.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep"><b>On GitHub</b><span>The code, the design notes, and the way to build it: <code>make</code>, then <code>make run</code>.</span></a>
@@ -433,9 +440,10 @@ section p + p{margin-top:.8rem}
   // The monsters (tools/mkdata.py): name, letter, HP, attack, defence, and
   // what a kill adds to the most HP; and by depth, the chance in 8 of one in
   // a room, the first kind and how many kinds. The dragon sleeps on level 8's
-  // stairs; level 9 has the treasure in their place.
-  var MONSTERS=[['RAT','R',3,1,0],['KOBOLD','K',5,2,0],['SNAKE','S',6,3,1],['ORC','O',10,4,1],['ZOMBIE','Z',16,4,2],['DRAGON','D',35,6,2]];
-  var GAIN=[1, 1, 2, 2, 3, 3], DRAGON=5, DRAGON_DEPTH=8, LAST=9;
+  // stairs; level 9 has the treasure in their place. With the treasure, each
+  // level entered again stirs: its monsters wake, and wraiths rise.
+  var MONSTERS=[['RAT','R',3,1,0],['KOBOLD','K',5,2,0],['SNAKE','S',6,3,1],['ORC','O',10,4,1],['ZOMBIE','Z',16,4,2],['WRAITH','W',11,8,2],['DRAGON','D',35,6,2]];
+  var GAIN=[1, 1, 2, 2, 3, 0, 3], WRAITH=5, DRAGON=6, DRAGON_DEPTH=8, LAST=9, CLIMB_CHANCE=4;
   var CHANCE=[4, 4, 4, 5, 5, 6, 6, 6, 7, 7], FIRST=[0, 0, 0, 0, 1, 2, 2, 3, 3, 3], KINDS=[2, 2, 2, 3, 3, 3, 3, 2, 2, 2];
   var TOMB=['', '         ________', '        |        |', '        |  REST  |', '        |   IN   |', '        |  PEACE |', '        |        |', '        |  $efgh |', '        | DLVL i |', '     ___|________|___', '   KILLED BY THE n'];
   var WIN=['', '          .  |  .', '           .---.', '       -- (  *  ) --', "           '---'", "          '  |  '", '', '   OUT OF THE DEEP AND', '   INTO THE DAYLIGHT,', '   WITH THE TREASURE', '   AND $efgh IN GOLD.'];
@@ -575,6 +583,15 @@ section p + p{margin-top:.8rem}
     G.seen = L.seen; G.lit = L.lit; G.taken = L.taken; G.goals = L.goals;
     var p = up ? STAIRS : START;
     G.x = p[0]; G.y = p[1];
+    if (G.got) {                             // the dead rise (tools/rules.py, stir)
+      var here = roomOf(G.x, G.y);
+      for (var n = 0; n < 6; n++) {
+        if (MONS[n]) { MONS[n].awake = 1; continue; }
+        if (n === here || rand(8) >= CLIMB_CHANCE) continue;
+        var R = ROOMS[n], x = R[0] + 1 + rand(R[2] - R[0] - 1), y = R[1] + 1 + rand(R[3] - R[1] - 1);
+        if (monAt(x, y) < 0) MONS[n] = { x: x, y: y, k: WRAITH, hp: MONSTERS[WRAITH][2], awake: 1, shown: 0 };
+      }
+    }
     reveal();
   }
   function reveal() {
@@ -660,7 +677,7 @@ section p + p{margin-top:.8rem}
     if (G.climb) {
       G.climb = 0; keepLevel();
       if (G.depth === 1) { G.won = 1; G.msg = 'YOU ESCAPE! PRESS FIRE.'; G.wait = 400; return; }
-      G.depth--; enterLevel(true); G.msg = 'YOU CLIMB THE STAIRS.'; G.wait = 70;
+      G.depth--; enterLevel(true); G.msg = 'YOU CLIMB. THE DEAD RISE'; G.wait = 70;
       return;
     }
     var seen = [];                           // a monster in sight first, then the things, then the stairs

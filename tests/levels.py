@@ -160,11 +160,11 @@ def lab_check(r, descents):
     if frames:
         r.append((max(frames) <= 40, f"a level takes {min(frames)}-{max(frames)} frames to make"))
     table = sym["GenTicks"]
-    want = [lab.rom[3 * 0x800 + (table - 0xF000) + g] for g in range(8)]
+    want = [lab.rom[3 * 0x800 + (table - 0xF000) + g] for g in range(sym["GEN_DONE"] + 1)]
     names = ["plan a room", "clear a row", "draw a room row", "a corridor", "stairs, start, things, monsters",
-             "the level's record", "a level entered again", "Reveal, the level made"]
-    for g in range(8):
-        if g not in longest and g == sym["GEN_LOAD"]:
+             "the level's record", "a level entered again", "a level stirring", "Reveal, the level made"]
+    for g in range(sym["GEN_DONE"] + 1):
+        if g not in longest and g in (sym["GEN_LOAD"], sym["GEN_STIR"]):     # (tests/monsters.py's ending)
             continue
         need = longest.get(g, 0) / 64
         r.append((need + 2 <= want[g], f"unit {g} ({names[g]}): {need:.1f} ticks at most, asks for {want[g]}"))

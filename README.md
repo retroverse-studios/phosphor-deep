@@ -6,7 +6,7 @@
 
 A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the screen turns from green to amber to red as you go deeper.
 
-**Status, 2026-12-01: prototype 7 (M6).** The game can be won. The dragon sleeps on the stairs down of level 8; below it, on level 9, is the treasure. Take it and climb back up through every level as you left it, to the stairs up `<` where you came in, and out of level 1 for the win screen. Each kill makes you tougher (more maximum HP, more for tougher monsters). The options page has MONSTERS and HEALING settings that stand in for the console's difficulty switches. Under that: swords and armour, things seen only in their room, monsters and combat, a new random level on every floor, lit rooms, messages and the tombstone. Next (M7): polish and tuning.
+**Status, 2026-12-01: prototype 8 (M7).** The game can be won, and the way out is now a fight. The dragon sleeps on the stairs down of level 8; below it, on level 9, is the treasure. Take it and climb back up through every level as you left it, to the stairs up `<` where you came in, and out of level 1 for the win screen. But the dead rise: with the treasure, every level you climb into wakes, and wraiths `W` come for you. Each kill makes you tougher (more maximum HP, more for tougher monsters; nothing for a wraith). The options page has MONSTERS and HEALING settings that stand in for the console's difficulty switches. Next (M8): a world map, with six fixed dungeons in three regions and the Phosphor Deep opening last.
 
 ## Build and play
 
@@ -40,7 +40,9 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | --- | --- |
 | `src/` | The game: `rooms/deep.inc` is the game itself, `cart_fixed.inc` the routines that reach the level in cartridge RAM |
 | `kit/` | A copy of the lab kit (from `atari-lab-kit`), which gives the 96 by 80 picture, the text, the menu and the frame. Never edit it here |
-| `src/rooms/gen.inc`, `src/rooms/turn.inc` | The level slice: the dungeon generator, and the monsters' turn after each of yours |
+| `src/rooms/gen.inc` | The level slice: the dungeon generator, and the stirring of a level climbed back into |
+| `src/rooms/turn.inc` | The turn's slice: the monsters' turn after each of yours |
+| `src/rooms/rand.inc` | The random numbers, one routine shared by the two slices that draw them |
 | `src/rooms/text.inc` | The text slice: each line of the screen put together, and the messages, status line, tombstone and win screen |
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
 | `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |

@@ -136,7 +136,7 @@ def timed(lab):
     step = m.step
 
     def profiled():
-        if m.pc == entry and m.e3slice == 5:
+        if m.pc == entry and m.e3slice == 7:
             open_.append((min(m.ram[mturn], 1), m.clk, m.sp))
         step()
         while open_ and m.sp > open_[-1][2]:
@@ -347,15 +347,16 @@ def ending(r):
     (once down again and back), and out of level 1: the win screen."""
     lab = Lab(str(ROM), str(SYM))
     m, sym = lab.m, lab.sym
-    call, gstep, longest, open_ = sym["FarCall"], sym["GSTEP"] & 0x7F, [0], []
+    call, gstep, longest, open_ = sym["FarCall"], sym["GSTEP"] & 0x7F, {}, []
     step = m.step
 
-    def profiled():                                       # Load: FarCall 0 at GEN_LOAD
-        if m.pc == call and m.x == 0 and m.ram[gstep] == sym["GEN_LOAD"]:
-            open_.append((m.clk, m.sp))
+    def profiled():                                       # Load and Stir: FarCall 0 at their GSTEP
+        if m.pc == call and m.x == 0 and m.ram[gstep] in (sym["GEN_LOAD"], sym["GEN_STIR"]):
+            open_.append((m.ram[gstep], m.clk, m.sp))
         step()
-        while open_ and m.sp > open_[-1][1]:
-            longest[0] = max(longest[0], m.clk - open_.pop()[0])
+        while open_ and m.sp > open_[-1][2]:
+            k, start, _ = open_.pop()
+            longest[k] = max(longest.get(k, 0), m.clk - start)
 
     m.step = profiled
     lab.frames(40)
@@ -397,7 +398,7 @@ def ending(r):
     r.append((ok and lab.z("GOT") == 1 and screen(lab)[0].rstrip() == "THE TREASURE! CLIMB OUT!",
               f"level 9: the treasure taken, {got[5]} gold, the message {screen(lab)[0].rstrip()!r}"))
     # up, level by level, each as it was left; at level 5, down once and back
-    wrong, screens, again = [], 0, False
+    wrong, screens, again, risen, fought = [], 0, False, 0, True
     while True:
         here = lab.z("DEPTH")
         put(lab, g, *g.lev.start)
@@ -414,30 +415,58 @@ def ending(r):
                 break
             lab.frame()
         there = here + (1 if way == "down" else -1)
-        g = games[there].carry(g, new=False)
+        wraiths_before = sum(1 for mm in games[there].mons if mm and mm[2] == mkdata.WRAITH)
+        g = games[there].carry(g, new=False)               # (and the level stirs)
         rooms = [tuple(lab.z(t, i) for t in ("RoomX0", "RoomY0", "RoomX1", "RoomY1")) for i in range(6)]
         idle(lab)
         ok, got, want = same(lab, g)
-        now = level_ram(lab)[:32 * 12]                   # (as seen, the stairs' room may be more)
-        unchanged = all((now[i] ^ kept[there][i]) & (0x7F if i % 32 < gen.W and i < 32 * gen.H else 0xFF) == 0
-                        for i in range(32 * 12))
+        now = level_ram(lab)[:32 * 12]                   # the tiles (as seen, the stairs' room may be
+        unchanged = all((now[i] ^ kept[there][i]) & 0x7F == 0  # more) and the record; the monsters stirred
+                        for i in range(32 * 12) if i % 32 < gen.W or i >= 32 * gen.H)
+        risen += sum(1 for mm in g.mons if mm and mm[2] == mkdata.WRAITH) - wraiths_before
         lines = screen(lab)
         shown = lines[1:12] == want_level(lab, g)
         screens += shown
         msg = lines[0].rstrip()
         if not (ok and unchanged and rooms == g.lev.rooms and lab.z("DEPTH") == there and shown
-                and msg == ("YOU CLIMB THE STAIRS." if way == "up" else "YOU GO DOWN THE STAIRS.")):
+                and msg == ("YOU CLIMB. THE DEAD RISE" if way == "up" else "YOU GO DOWN THE STAIRS.")):
             wrong.append((here, way, there, ok, unchanged, rooms == g.lev.rooms, shown, msg))
             if not shown:
                 for a, b in zip(lines[1:12], want_level(lab, g)):
                     print(f"  |{a}|  |{b}|")
-    r.append((not wrong and again, f"up from 9 to 1 (and down once): each level as it was left, the rooms, "
-              f"the player on the stairs the way they came, {screens} screens as remembered"
+        if there == 3 and not g.dead:                    # here, the risen come: a step off the
+            d = next(d for d in STICK                     # stairs, then waits
+                     if g.tile(g.px + d[0], g.py + d[1]) == gen.T_FLOOR and g.monster_at(g.px + d[0], g.py + d[1]) is None)
+            lab.m.ram[lab.sym["HP"] & 0x7F] = lab.m.ram[lab.sym["HPMAX"] & 0x7F] = 0x50   # (a hero who got
+            g.hp = g.hpmax = 50                                                         # this far)
+            for k in range(6):
+                if k == 0:
+                    g.step(*d)
+                    lab.press(STICK[d])
+                else:
+                    g.wait()
+                    lab.press(fire=True)
+                idle(lab)
+                ok_, got_, want_ = same(lab, g)
+                if not ok_ and fought:
+                    print("cartridge", got_)
+                    print("model    ", want_)
+                fought = ok_ and fought
+                if g.dead:
+                    break
+    awake = all(mm[4] & rules.AWAKE for d, gg in games.items() if d != mkdata.LAST_DEPTH   # (9: not entered again)
+                for mm in gg.mons if mm)
+    r.append((fought, "on level 3, a step and five waits with the risen on their way: the cartridge the model's after each"))
+    r.append((not wrong and again and risen > 0 and awake,
+              f"up from 9 to 1 (and down once): each level as it was left, the rooms, "
+              f"the player on the stairs the way they came, {screens} screens as remembered; "
+              f"every monster awake and {risen} wraiths risen, as the model has them"
               + (f"; NOT {wrong[:3]}" if wrong else "")))
     table = sym["GenTicks"]
-    ask = lab.rom[3 * 0x800 + (table - 0xF000) + sym["GEN_LOAD"]]
-    r.append((0 < longest[0] and longest[0] / 64 + 2 <= ask,
-              f"entering a level again (Load): {longest[0] / 64:.1f} ticks at most, asks for {ask}"))
+    for k, name in ((sym["GEN_LOAD"], "entering a level again (Load)"), (sym["GEN_STIR"], "a place stirring (Stir)")):
+        ask = lab.rom[3 * 0x800 + (table - 0xF000) + k]
+        need = longest.get(k, 0) / 64
+        r.append((0 < need and need + 2 <= ask, f"{name}: {need:.1f} ticks at most, asks for {ask}"))
     lab.press(fire=True)                                  # out of level 1
     lab.frames(20)
     lab.press(fire=True)                                  # too soon: nothing

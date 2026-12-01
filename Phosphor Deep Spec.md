@@ -28,6 +28,10 @@ These override the sections below where they disagree.
 
 **Balance (prototype 7).** With a fixed 12 HP no simulated game reached the treasure: zombies on level 5 and the dragon killed every one. Whole games in `tools/rules.py` with a bot (fight what is in sight, take what is in the room, rest below 60% HP, rest to full before the dragon) chose the numbers: each kill adds to the most HP and to HP, 1 for a rat or kobold, 2 for a snake or orc, 3 for a zombie (`MON_GAIN`, 99 at most), and the dragon is 35 HP, attack 6, defence 2, down from 40/7/3. The bot then wins about 1 game in 5, and the dragon is what kills it most. A player who hunts for gear does better. Every bot that took the treasure got out: the climb is easy, which M7 may change.
 
+**The dead rise (prototype 8, M7).** The climb back was too easy: every simulated bot that took the treasure got out, because the hero is strong by then and ordinary monsters only feed its HP. Now, with the treasure, every level entered again stirs (the generator's Stir unit, one monster place a unit, after Load): every monster on it wakes, and each empty place, except the room the player comes in to, has a chance of 4 in 8 of a wraith `W` (11 HP, attack 8, defence 2), awake, at a random tile of its room unless another monster stands there. Wraiths are worth no HP, so the climb can't be farmed, and they appear nowhere else. Climbing says YOU CLIMB. THE DEAD RISE. In simulation about 3 in 10 bots that took the treasure now die on the way up. To make room, the monsters' turn moved out of the level slice into a slice of its own (slice 7), with the random-number routine shared as a macro (`rand.inc`), so both slices have the very same one; the level slice went from 16 bytes free to over 850.
+
+**The world (decided 2026-12-01, to build next).** Every floor is already new each game, but nothing is a *place*. The title becomes a world map, a 96 by 80 dot picture drawn like a Tolkien chart, with names in text: three regions, getting harder (a green vale, amber hills, a red dark realm), two dungeons in each, each with its own name, length (4 to 6 floors), mix of monsters and guardian at the bottom, and a fixed layout from its own seed, so each is the same place every visit (the fights still vary). One hero for the whole world: HP, sword and armour carry from dungeon to dungeon, and death ends the adventure; the map marks the dungeons conquered. Beyond them is the Phosphor Deep itself, the game as it is now (nine floors, new every time, the dragon, the treasure and the climb), which opens only once some of the others are done. Progress lasts until the power goes off. No bigger cartridge is needed: 32K with three slices still empty, and 21 RAM banks free. Still to settle: the names, the guardians, how many conquered dungeons open the Deep, and what happens to HP between dungeons.
+
 - **Cartridge: 8K F8 with SuperChip** (8K ROM, 128 bytes extra RAM, no ARM). 16K F6SC is the fallback if ROM runs out. E7 and 3E+ are dropped.
 - **Kernel: pair tables, no pixel buffer.** Every pair of glyphs is pre-drawn in ROM. Each text row is the classic 6-pointer score loop, with pointers set during the 2 blank lines between rows. The same kernel sits at the same address in both banks, so switching bank between rows switches glyph set: bank 1 = map glyphs, bank 0 = status digits and messages.
 - **Screen: 16 rows x 12 columns.** 1 message row, 13 map rows, 2 status rows. 3x5 glyphs, each glyph row 2 scanlines tall. Colour per row, set at runtime.
@@ -163,6 +167,7 @@ PRNG: an 8-bit linear feedback shift register (LFSR), about 10 bytes of code.
 | Orc `o` | 10 | 4 | 1 | Levels 4-7 |
 | Zombie `Z` | 16 | 4 | 2 | Levels 5-8 |
 | Dragon `D` | 35 | 6 | 2 | Level 8 only, asleep on the stairs down |
+| Wraith `W` | 11 | 8 | 2 | Only on the way back up with the treasure |
 
 These numbers are a starting point for playtesting, not tuned values.
 
@@ -247,8 +252,9 @@ Each milestone ends in something you can see running in Stella, and milestone 0 
 5. **M4, monsters and combat.** The monster table, simple chase AI, bump combat, death screen. *Done in prototype 5.*
 6. **M5, items and fog.** Gold, potions, gear, field of view and remembered tiles. *Done in prototype 6.*
 7. **M6, the ending.** The dragon on level 8, the treasure vault on level 9, kept levels and up stairs for the climb out, the win screen and the score, and the difficulty switches on the options page. *Done in prototype 7.*
-8. **M7, polish.** Title screen, a few beeps, tuning of numbers.
-9. **Stretch.** PAL build, hidden doors and searching, more monster types, a high-score screen.
+8. **M7, polish.** A harder climb back (the dead rise) and room to grow. *Done in prototype 8.* Then a few beeps and tuning of numbers.
+9. **M8, the world.** The world map as the title, three regions of two fixed dungeons, one hero, and the Phosphor Deep opening last. Then the manuals.
+10. **Stretch.** PAL build, hidden doors and searching, more monster types, a high-score screen.
 
 ## Risks and open questions
 
