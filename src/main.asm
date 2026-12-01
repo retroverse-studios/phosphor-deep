@@ -13,13 +13,17 @@ SL_OPTS         = 4             ; the options page
 SL_GEN          = 5             ; the level slice: the generator, the monsters' turn
 SL_TEXT         = 6             ; the text slice: composing the screen's lines, and the text
 SL_TURN         = 7             ; the turn's slice: the monsters' turn after the player's
+SL_WORLD        = 8             ; the world slice: the world map's chart, and passwords
+SL_SCREEN       = 9             ; the screens slice: the lines of the map and the CONTINUE screen
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 
+ROOMTAB_SLICE   = SL_MENU       ; the table of rooms beside the menu, not in the fixed slice
         include "kit_defs.inc"
 
-NITEMS          = 2
+NITEMS          = 3
 ROOM_DEEP       = 1
 ROOM_OPTS       = 2
+ROOM_PASS       = 3             ; the game's room, from its CONTINUE screen
 HELP_DEEP       = 0
 
 ; The settings, which every room keeps: the kit clears no room's variables,
@@ -56,6 +60,7 @@ ZPEND   = DEEPZP_END
         org SL_MENU * $800
         rorg $F000
         include "kit_menu.inc"
+        include "cart_rooms.inc"
 
         org SL_SQUARES * $800
         rorg $F000
@@ -98,8 +103,26 @@ ZPEND   = DEEPZP_END
             ERR
         ENDIF
 
-        org 8 * $800
+        org SL_WORLD * $800
         rorg $F000
-        ds (SLICES - 9) * $800, $FF
+        include "rooms/world.inc"
+        ECHO "slice 8, world:", [$F800 - *]d, "bytes free"
+        IF WorldGo != FarGo
+            ECHO "WorldGo must be at FarGo's address"
+            ERR
+        ENDIF
+
+        org SL_SCREEN * $800
+        rorg $F000
+        include "rooms/screens.inc"
+        ECHO "slice 9, screens:", [$F800 - *]d, "bytes free"
+        IF ScreenGo != FarGo
+            ECHO "ScreenGo must be at FarGo's address"
+            ERR
+        ENDIF
+
+        org 10 * $800
+        rorg $F000
+        ds (SLICES - 11) * $800, $FF
 
         include "kit_fixed.inc"

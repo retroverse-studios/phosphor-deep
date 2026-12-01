@@ -344,12 +344,13 @@ PutDoor asl
         SUBROUTINE
 Items   ldx GI
         bne .thing
-        ldx TROOM               ; the stairs, or on the last level the
-        jsr Spot                ; treasure
+        ldx TROOM               ; the stairs, or on the dungeon's last floor
+        jsr Spot                ; its prize
+        ldy DUNGEON
+        lda DEPTH
+        cmp DunLast,y
         lda #T_STAIRS
-        ldy DEPTH
-        cpy #LAST_DEPTH
-        bne .st
+        bcc .st
         lda #T_TREASURE
 .st     sta gtile
         lda TROOM
@@ -408,12 +409,15 @@ Items   ldx GI
         lda gn
         cmp SROOM
         beq .none
-        cmp TROOM               ; the dragon's level: the dragon, asleep on
-        bne .rnd                ; the stairs (no random numbers for it)
-        lda DEPTH
-        cmp #DRAGON_DEPTH
+        cmp TROOM               ; the guard floor: the guardian, asleep on
+        bne .rnd                ; the stairs or the prize (no random
+        ldy DUNGEON             ; numbers for it)
+        lda DunGFloor,y
+        bne .gf
+        lda DunLast,y           ; (0: the last floor)
+.gf     cmp DEPTH
         bne .rnd
-        lda #DRAGON
+        lda DunGuard,y
         sta gh
         lda tx
         sta cx
@@ -422,12 +426,11 @@ Items   ldx GI
         jmp .put
 .rnd    lda #8
         jsr RandN
-        ldx DEPTH
+        jsr Row
         cmp MonChance,x
         bcs .none
         lda MonKinds,x
-        jsr RandN
-        ldx DEPTH
+        jsr RandN               ; (X kept)
         adc MonFirst,x          ; (RandN leaves carry clear)
         sta gh
         ldx gn
@@ -527,10 +530,11 @@ Load    ldx #23
         sta GI
         rts
 
-; Stir: place GI of a level entered again with the treasure. A monster
-; there wakes. An empty one, not the player's room, may get a wraith,
-; awake (a chance of CLIMB_CHANCE in 8), at a random tile of its room
-; unless another monster is on it. tools/rules.py (stir) is its model.
+; Stir: place GI of a level entered again with the prize. A monster there
+; wakes. An empty one, not the player's room, may get one of the dungeon's
+; risen dead, awake (its chance in 8; in the Deep one less for each shard
+; beyond SHARDS_NEEDED), at a random tile of its room unless another
+; monster is on it. tools/rules.py (stir) is its model.
         SUBROUTINE
 Stir    lda GI
         clc
@@ -557,9 +561,29 @@ Stir    lda GI
         and #7
         cmp GI
         beq .next
+        ldy DUNGEON             ; the chance
+        lda DunRChance,y
+        cpy #DEEP
+        bne .c
+        sta gh                  ; the Deep: less the shards beyond the
+        lda WORLD               ; needed
+        and #$3F
+        ldx #256-SHARDS_NEEDED
+.b      lsr
+        bcc .z
+        inx
+.z      bne .b                  ; (A: the bits left)
+        txa
+        bmi .n                  ; none beyond
+        eor #$FF                ; - extra
+        sec
+        adc gh
+        jmp .c
+.n      lda gh
+.c      sta gh
         lda #8
         jsr RandN
-        cmp #CLIMB_CHANCE
+        cmp gh
         bcs .next
         ldx GI
         jsr Spot
@@ -582,10 +606,13 @@ Stir    lda GI
         lda cy
         ldy #F_Y
         jsr MapPut
-        lda #WRAITH
+        ldy DUNGEON
+        lda DunRisen,y
+        sta gh
         ldy #F_KIND
         jsr MapPut
-        lda MonHP+WRAITH
+        ldy gh
+        lda MonHP,y
         ldy #F_HP
         jsr MapPut
         lda #AWAKE
@@ -598,6 +625,20 @@ Stir    lda GI
         lda #GEN_DONE
         sta GSTEP
 .x      rts
+
+; Row: X = the row of the monster tables for floor DEPTH of DUNGEON: the
+; floor plus the dungeon's DunRow, ROW_MAX at most. A kept.
+Row     pha
+        ldy DUNGEON
+        lda DEPTH
+        clc
+        adc DunRow,y
+        cmp #ROW_MAX+1
+        bcc .r
+        lda #ROW_MAX
+.r      tax
+        pla
+        rts
 
 ThingRooms .byte 6, 6, 8, 12, 12
 ThingTile  .byte T_GOLD, T_GOLD, T_POTION, T_SWORD, T_ARMOUR

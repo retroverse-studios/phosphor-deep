@@ -123,6 +123,24 @@ MonRow  sta gy
         cpx #NMON
         rts
 
+; PicRow: lbuf's 12 bytes, a byte a column of 8 dots, to the picture's row
+; Y as the kernel counts (79 - row). The world map's chart, a row at a time.
+        SUBROUTINE
+PicRow  lda #RAM_PIC
+        sta $3E
+        ldx #11
+.l      lda ColWLo,x
+        sta wp
+        lda ColWHi,x
+        sta wp+1
+        lda lbuf,x
+        sta (wp),y
+        dex
+        bpl .l
+        lda curslice
+        sta $3F
+        rts
+
 MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
          .byte <($F000+4*32),<($F000+5*32),<($F000+6*32),<($F000+7*32)
          .byte <($F000+8*32),<($F000+9*32),<($F000+10*32),<($F000+11*32)

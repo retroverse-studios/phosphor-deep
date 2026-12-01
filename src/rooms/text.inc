@@ -27,6 +27,7 @@ Compose lda COMPOSED
         lda #12
 .h      sta rt0                 ; its first column
         ldx rt1
+        txa
         beq .msg
         cpx #12
         beq .stat

@@ -32,23 +32,15 @@ from labtest import Lab, report        # noqa: E402
 from make_font import G                # noqa: E402
 import gen                             # noqa: E402
 import mkdata                          # noqa: E402
+sys.path.insert(0, str(ROOT / "tests"))
+from cart import ROM, SYM, DEEP, FOUR, level_ram, level_seed, poke, enter, made, sync, new_level   # noqa: E402
 import rules                           # noqa: E402
+import mkmap                           # noqa: E402
+import password                        # noqa: E402
 
 G = dict(G)
 G["\\"] = [".#.", ".#.", ".#.", ".#.", ".#."]
-ROM, SYM = ROOT / "build/phosphor-deep.bin", ROOT / "build/phosphor-deep.sym"
 
-
-def level_ram(lab):
-    """The cartridge RAM bank the level is in: bank DEPTH."""
-    return lab.m.e3ram[lab.z("DEPTH")]
-
-
-def level_seed(lab):
-    """The seed the level was made from, from its record."""
-    rec = 32 * mkdata.REC_ROW + mkdata.REC_SEED
-    ram = level_ram(lab)
-    return ram[rec] | ram[rec + 1] << 8
 STICK = {(1, 0): "R", (-1, 0): "L", (0, 1): "D", (0, -1): "U",
          (1, 1): "RD", (-1, 1): "LD", (1, -1): "RU", (-1, -1): "LU"}
 
@@ -155,24 +147,13 @@ def same(lab, g):
     return got == want, got, want
 
 
-def new_level(lab, g=None):
-    """The level made, and its model; the player as g left it (None: a new game)."""
-    for _ in range(120):
-        if lab.z("RST") == 1:
-            break
-        lab.frame()
-    lev = gen.Level(level_seed(lab), lab.z("DEPTH"))
-    if g is None:
-        return lev, rules.Game(lev)
-    return lev, rules.Game(lev).carry(g)
-
-
 def play(r, turns):
     lab = Lab(str(ROM), str(SYM))
     longest = timed(lab)
     lab.frames(40)
-    lab.press(fire=True)
+    enter(lab, 0)
     lev, g = new_level(lab)
+    sites = [1, 2, 3, 4, 5, DEEP, 0] * 10                # each new game the next dungeon
     r.append((mons(lab) == lev.monsters, f"level 1: the monsters where the model puts them: {mons(lab)}"))
     pick = random.Random(7)
     wrong, checked, levels, kills, hits, shown, screens, deaths, taken, gear = [], 0, 1, 0, 0, 0, 0, 0, 0, 0
@@ -180,12 +161,17 @@ def play(r, turns):
         if g.dead:
             deaths += 1
             lab.frames(70)
-            lab.press(fire=True)
+            lab.press(fire=True)                          # to the map
+            lab.frames(10)
+            site = sites.pop(0)
+            enter(lab, site, FOUR if site == DEEP else 0)
             lev, g = new_level(lab)
             levels += 1
             continue
         if g.got:                                         # (the ending has its own test)
-            lab.press(reset=True)
+            lab.press(reset=True)                         # a new hero, on the map
+            site = sites.pop(0)
+            enter(lab, site, FOUR if site == DEEP else 0)
             lev, g = new_level(lab)
             levels += 1
             continue
@@ -260,7 +246,7 @@ def death(r):
     """HP 1, next to an awake monster, then wait: the tombstone."""
     lab = Lab(str(ROM), str(SYM))
     lab.frames(40)
-    lab.press(fire=True)
+    enter(lab, DEEP, FOUR)
     lev, g = new_level(lab)
     n = next(i for i, m in enumerate(lev.monsters) if m)
     x, y = lev.monsters[n][:2]
@@ -277,15 +263,15 @@ def death(r):
     lab.frames(90)
     scr = screen(lab)
     name = mkdata.MONSTERS[lev.monsters[n][2]][0]
-    want = mkdata.expand("   KILLED BY THE n", name)
+    want = mkdata.expand(mkdata.TOMB[10], name)
     r.append((lab.z("RST") == 2 and lab.z("HP") == 0 and scr[0].rstrip() == "YOU DIE. PRESS FIRE."
               and "REST" in scr[4] and scr[11] == want and scr[12].startswith("HP00/12"),
               "dead: the message, the tombstone, the killer and HP 0\n" + "\n".join(f"        |{l}|" for l in scr)))
     lab.press(fire=True)
     lab.frames(60)
-    r.append((early and lab.z("RST") == 1 and lab.z("HP") == 0x12 and lab.z("DEPTH") == 1
-              and screen(lab)[0].startswith("WELCOME"),
-              "fire at once does nothing; a second later it starts a new game"))
+    r.append((early and lab.z("RST") == 4 and lab.z("HP") == 0x12 and lab.z("WORLD") == 0
+              and screen(lab)[10].startswith("THE OLD BARROW"),
+              "fire at once does nothing; a second later a new hero, on the world map"))
     lab.finish(r)
 
 
@@ -295,7 +281,7 @@ def gear(r):
     the player's room shows as floor."""
     lab = Lab(str(ROM), str(SYM))
     lab.frames(40)
-    lab.press(fire=True)
+    enter(lab, 0)
     lev, g = new_level(lab)
     ram = level_ram(lab)
     for t, name, msg in ((gen.T_SWORD, "a sword", "A SWORD: ATTACK UP TO 4."),
@@ -360,15 +346,15 @@ def ending(r):
 
     m.step = profiled
     lab.frames(40)
-    lab.press(fire=True)
+    enter(lab, DEEP, FOUR)
     lev, g = new_level(lab)
     t0 = lab.z("TURNS")
     g.fire()
     lab.press(fire=True)                                  # on the stairs up, no treasure
     idle(lab)
     msg = screen(lab)[0].rstrip()
-    r.append((lab.z("DEPTH") == 1 and same(lab, g)[0] and lab.z("TURNS") == t0 + 1 and msg == "THE TREASURE IS BELOW.",
-              f"fire on the stairs up without the treasure: a wait, and {msg!r}"))
+    r.append((lab.z("DEPTH") == 1 and same(lab, g)[0] and lab.z("TURNS") == t0 + 1 and msg == "THE PHOSPHOR IS BELOW.",
+              f"fire on the stairs up without the Phosphor: a wait, and {msg!r}"))
     games, kept = {1: g}, {}
     while lab.z("DEPTH") < mkdata.LAST_DEPTH:
         put(lab, g, *lev.stairs)
@@ -380,23 +366,10 @@ def ending(r):
     dragon = [m for m in games[mkdata.DRAGON_DEPTH].lev.monsters if m and m[2] == mkdata.DRAGON]
     r.append((len(dragon) == 1 and tuple(dragon[0][:2]) == games[mkdata.DRAGON_DEPTH].lev.stairs,
               f"level {mkdata.DRAGON_DEPTH}: the dragon asleep on the stairs down"))
-    # the treasure: step onto it from beside it
-    tx, ty = lev.stairs
-    beside = [(dx, dy) for dx, dy in STICK if g.tile(tx - dx, ty - dy) == gen.T_FLOOR]
-    free = [(dx, dy) for dx, dy in beside if g.monster_at(tx - dx, ty - dy) is None]
-    if not free:                                          # a monster in the way: gone
-        n = g.monster_at(tx - beside[0][0], ty - beside[0][1])
-        g.mons[n] = None
-        level_ram(lab)[32 * mkdata.FIELDS.index("F_Y") + mkdata.MON_COL + n] = 0xFF
-        free = beside[:1]
-    d = free[0]
-    put(lab, g, tx - d[0], ty - d[1])
-    g.step(*d)
-    lab.press(STICK[d])
-    idle(lab)
+    take_prize(lab, g, lev)                               # the Phosphor (no guardian on it)
     ok, got, want = same(lab, g)
-    r.append((ok and lab.z("GOT") == 1 and screen(lab)[0].rstrip() == "THE TREASURE! CLIMB OUT!",
-              f"level 9: the treasure taken, {got[5]} gold, the message {screen(lab)[0].rstrip()!r}"))
+    r.append((ok and lab.z("WORLD") & 0x80 and screen(lab)[0].rstrip() == "THE PHOSPHOR! CLIMB OUT!",
+              f"level 9: the Phosphor taken, {got[5]} gold, the message {screen(lab)[0].rstrip()!r}"))
     # up, level by level, each as it was left; at level 5, down once and back
     wrong, screens, again, risen, fought = [], 0, False, 0, True
     while True:
@@ -417,6 +390,7 @@ def ending(r):
         there = here + (1 if way == "down" else -1)
         wraiths_before = sum(1 for mm in games[there].mons if mm and mm[2] == mkdata.WRAITH)
         g = games[there].carry(g, new=False)               # (and the level stirs)
+        sync(lab, g)
         rooms = [tuple(lab.z(t, i) for t in ("RoomX0", "RoomY0", "RoomX1", "RoomY1")) for i in range(6)]
         idle(lab)
         ok, got, want = same(lab, g)
@@ -479,8 +453,273 @@ def ending(r):
               "out: the win screen\n" + "\n".join(f"        |{l}|" for l in scr)))
     lab.press(fire=True)
     lab.frames(60)
-    r.append((early and lab.z("RST") == 1 and lab.z("DEPTH") == 1 and lab.z("GOT") == 0 and lab.z("GOLD") == 0
-              and lab.z("GOLD", 1) == 0, "fire at once does nothing; a second later a new game, the treasure gone"))
+    r.append((early and lab.z("RST") == 4 and lab.z("WORLD") == 0 and lab.z("GOLD") == 0
+              and lab.z("GOLD", 1) == 0, "fire at once does nothing; a second later a new hero on the map, the gold gone"))
+    lab.finish(r)
+
+
+def take_prize(lab, g, lev):
+    """Step onto the last floor's prize from beside it (a monster in the
+    only way gone, in both: a test's shortcut)."""
+    tx, ty = lev.stairs
+    n = g.monster_at(tx, ty)                              # the guardian, asleep on it: gone
+    if n is not None:
+        g.mons[n] = None
+        level_ram(lab)[32 * mkdata.FIELDS.index("F_Y") + mkdata.MON_COL + n] = 0xFF
+    beside = [(dx, dy) for dx, dy in STICK if g.tile(tx - dx, ty - dy) == gen.T_FLOOR]
+    free = [(dx, dy) for dx, dy in beside if g.monster_at(tx - dx, ty - dy) is None]
+    if not free:
+        n = g.monster_at(tx - beside[0][0], ty - beside[0][1])
+        g.mons[n] = None
+        level_ram(lab)[32 * mkdata.FIELDS.index("F_Y") + mkdata.MON_COL + n] = 0xFF
+        free = beside[:1]
+    d = free[0]
+    put(lab, g, tx - d[0], ty - d[1])
+    g.step(*d)
+    lab.press(STICK[d])
+    idle(lab)
+
+
+def conquest(r):
+    """A lesser dungeon, the Old Barrow: down its floors by the stairs, the
+    rat king asleep on the shard, the shard taken, the climb out with the
+    ghosts risen as the model has them, and on the map: conquered, the hero
+    healed, fire there doing nothing, the Deep still sealed."""
+    lab = Lab(str(ROM), str(SYM))
+    lab.frames(40)
+    enter(lab, 0)
+    lev, g = new_level(lab)
+    games, last = {1: g}, mkdata.DUNGEONS[0][2]
+    while lab.z("DEPTH") < last:
+        put(lab, g, *lev.stairs)
+        g.fire()
+        lab.press(fire=True)
+        lev, g = new_level(lab, g)
+        games[lab.z("DEPTH")] = g
+    king = g.monster_at(*lev.stairs)
+    r.append((king is not None and g.mons[king][2] == mkdata.DUNGEONS[0][4],
+              f"the Old Barrow, floor {last}: the {mkdata.MONSTERS[mkdata.DUNGEONS[0][4]][0]} asleep on the shard"))
+    lab.m.ram[lab.sym["HP"] & 0x7F] = lab.m.ram[lab.sym["HPMAX"] & 0x7F] = 0x30   # (a hero who got this far)
+    g.hp = g.hpmax = 30
+    take_prize(lab, g, lev)
+    ok, got, want = same(lab, g)
+    msg = screen(lab)[0].rstrip()
+    r.append((ok and lab.z("WORLD") & 0x80 and msg == "A SHARD! NOW CLIMB OUT." and got[5] == 100,
+              f"the shard taken: {got[5]} gold, {msg!r}"))
+    wrong, risen = [], 0
+    while True:
+        here = lab.z("DEPTH")
+        put(lab, g, *g.lev.start)
+        way = g.fire()
+        lab.press(fire=True)
+        if way == "out":
+            break
+        made(lab)
+        g = games[here - 1].carry(g, new=False)
+        sync(lab, g)
+        idle(lab)
+        risen += sum(1 for m in g.mons if m and m[2] == mkdata.GHOST)
+        ok, got, want = same(lab, g)
+        if not ok:
+            wrong.append((here, got, want))
+    r.append((not wrong and risen > 0, f"the climb out: each floor the model's, {risen} ghosts risen"
+              + (f"; NOT {wrong[:1]}" if wrong else "")))
+    lab.frames(60)
+    g.conquer()
+    scr = screen(lab)
+    word = password.make(g.world, g.hpmax, g.atk, g.dfn, g.gold)
+    r.append((lab.z("RST") == 4 and lab.z("WORLD") == 1 and bcd(lab.z("HP")) == g.hp == g.hpmax
+              and scr[10].startswith("THE OLD BARROW") and scr[11].rstrip() == f"PASSWORD: {word[:4]} {word[4:]}"
+              and scr[12].rstrip().endswith("*1"),
+              "out: on the map, the Old Barrow conquered, the hero healed, one shard, the model's password\n"
+              + "\n".join(f"        |{l}|" for l in scr[9:])))
+    lab.press("R")                                        # the password put away
+    lab.press("L")
+    lab.frames(20)
+    done = screen(lab)[11].startswith("CONQUERED. SHARD TAKEN.")
+    lab.press(fire=True)
+    lab.frames(20)
+    again = lab.z("RST") == 4 and screen(lab)[11].rstrip() == f"PASSWORD: {word[:4]} {word[4:]}"
+    lab.press("L")                                        # round to the Deep
+    lab.frames(20)
+    scr = screen(lab)
+    r.append((done and again and scr[10].startswith("THE PHOSPHOR DEEP") and scr[11].startswith("SEALED. BRING 4 SHARDS."),
+              f"conquered, and fire there shows the password again; the Deep: {scr[11].rstrip()!r}"))
+    lab.finish(r)
+
+
+def chart(lab):
+    """The dots of the picture's top 54 rows: the chart."""
+    return {(x, y) for x, y in lab.picture(rows=mkmap.H) if y < mkmap.H}
+
+
+def square(site):
+    """The 5 by 5 square of a dungeon's mark, which blinks when it is chosen."""
+    x, y = mkmap.SITES[site]
+    return {(x + i, y + j) for i in range(-2, 3) for j in range(-2, 3)}
+
+
+def world_map(r):
+    """The world map: the chart dot for dot (tools/mkmap.py), the chosen
+    dungeon's mark blinking (its square inverted, then plain, and nothing
+    else touched), the choice moving and the old mark put back, a flag over
+    each conquered dungeon. Each kind of unit timed."""
+    lab = Lab(str(ROM), str(SYM))
+    m, sym = lab.m, lab.sym
+    entries = {sym["MapUnit"]: "a row of the chart, or a flag", sym["Blink"]: "a row of a blinking mark"}
+    asks = {sym["MapUnit"]: sym["MAP_TICKS"], sym["Blink"]: sym["BLINK_TICKS"]}
+    longest, open_ = {}, []
+    step = m.step
+
+    def profiled():
+        if m.pc in entries and m.e3slice == 8:
+            open_.append((m.pc, m.clk, m.sp))
+        step()
+        while open_ and m.sp > open_[-1][2]:
+            k, start, _ = open_.pop()
+            longest[k] = max(longest.get(k, 0), m.clk - start)
+
+    m.step = profiled
+    lab.frames(40)
+    lab.press(fire=True)                                  # the title: the map
+    lab.frames(40)
+    want = mkmap.picture(0)
+    seen, plain, inverted = [], 0, 0
+    for _ in range(64):                                   # two blinks
+        lab.frame()
+        got = chart(lab)
+        sq = square(0)
+        outside = (got - sq) == (want - sq)
+        if got == want:
+            plain += 1
+        elif got & sq == sq - want and outside:
+            inverted += 1
+        seen.append(outside)
+    r.append((all(seen) and plain > 10 and inverted > 10,
+              f"the chart dot for dot; the Old Barrow's mark blinking: {plain} frames plain, {inverted} inverted"))
+    lab.press("R")                                        # the Sunken Well chosen
+    lab.frames(40)
+    got = chart(lab)
+    r.append((got & square(0) == want & square(0) and (got - square(1)) == (want - square(1)),
+              "the choice moved: the barrow's mark put back, only the well's square blinking"))
+    # conquered: the barrow and the copper mine, the map entered again (RESET would clear them: a test's shortcut)
+    lab.m.ram[sym["WORLD"] & 0x7F] = 0b000101
+    lab.m.ram[sym["RoomX0"] & 0x7F] = 0                   # SITE
+    lab.m.ram[sym["DUNGEON"] & 0x7F] = 0
+    poke(lab, "RoomX0", 0, 3)                             # the chart again from the start: MROW, MPTR
+    poke(lab, "RoomX0", sym["MapArt"] & 255, 4)
+    poke(lab, "RoomX0", sym["MapArt"] >> 8, 5)
+    for _ in range(80):
+        lab.frame()
+        got = chart(lab)
+        if got - square(0) == mkmap.picture(0b000101) - square(0):
+            break
+    flags = mkmap.picture(0b000101) - mkmap.picture(0)
+    r.append((flags <= got and got - square(0) == mkmap.picture(0b000101) - square(0),
+              f"a flag over each conquered dungeon: {len(flags)} dots more, as tools/mkmap.py draws them"))
+    for k, name in entries.items():
+        need = longest.get(k, 0) / 64
+        r.append((0 < need and need + 2 <= asks[k], f"{name}: {need:.1f} ticks at most, asks for {asks[k]}"))
+    lab.finish(r)
+
+
+def to_bcd(v):
+    return (v // 10) << 4 | v % 10
+
+
+def continue_screen(lab):
+    """From the title to the CONTINUE screen."""
+    lab.press("D")
+    lab.press(fire=True)
+    lab.frames(40)
+
+
+def type_word(lab, word):
+    """The password typed on the CONTINUE screen, a letter at a time: up or
+    down to it (the shorter way), then right."""
+    for i, c in enumerate(word):
+        k = password.ALPHABET.index(c)
+        for _ in range(k if k <= 16 else 32 - k):
+            lab.press("U" if k <= 16 else "D")
+        lab.press("R")
+
+
+def passwords(r):
+    """Passwords (tools/password.py): the map shows the model's for random
+    heroes (fire on a conquered dungeon); one typed in with the stick makes
+    the hero it holds; random letters are read as the model reads them."""
+    rng = __import__("random").Random(5)
+    lab = Lab(str(ROM), str(SYM))
+    lab.frames(40)
+    lab.press(fire=True)                                  # a new adventure: the map
+    lab.frames(80)
+    wrong = []
+    for _ in range(20):
+        hero = (rng.randrange(1, 64), rng.randrange(12, 100), rng.randrange(1, 10), rng.randrange(1, 10),
+                rng.randrange(0, 1000) * 10)
+        world, hpmax, atk, dfn, gold = hero
+        poke(lab, "WORLD", world)
+        poke(lab, "HPMAX", to_bcd(hpmax))
+        poke(lab, "ATK", atk)
+        poke(lab, "DEF", dfn)
+        poke(lab, "GOLD", to_bcd(gold % 100))
+        poke(lab, "GOLD", to_bcd(gold // 100), 1)
+        site = next(n for n in range(6) if world >> n & 1)
+        poke(lab, "RoomX0", site)                         # SITE: a conquered one
+        lab.press(fire=True)                              # its password
+        lab.frames(20)
+        got = "".join(password.ALPHABET[lab.z("RoomX0", 16 + i)] for i in range(8))
+        line = screen(lab)[11].rstrip()
+        want = password.make(*hero)
+        if got != want or line != f"PASSWORD: {want[:4]} {want[4:]}":
+            wrong.append((hero, got, want, line))
+    r.append((not wrong, f"20 heroes' passwords the model's, shown on the map: e.g. {line!r}"
+              + (f"; NOT {wrong[:2]}" if wrong else "")))
+    # typed in
+    hero = (0b001011, 27, 6, 4, 1230)
+    word = password.make(*hero)
+    lab.press(select=True)
+    lab.frames(30)
+    continue_screen(lab)
+    first = screen(lab)
+    type_word(lab, word)
+    lab.frames(10)
+    shown = screen(lab)[5]
+    lab.press(fire=True)
+    lab.frames(80)
+    got = (lab.z("WORLD"), bcd(lab.z("HPMAX")), lab.z("ATK"), lab.z("DEF"), bcd(lab.z("GOLD", 1)) * 100 + bcd(lab.z("GOLD")))
+    r.append((first[0].startswith("WHAT IS THE PASSWORD?") and shown.strip() == f"PASSWORD: {word[:4]} {word[4:]}"
+              and lab.z("RST") == 4 and got == hero and bcd(lab.z("HP")) == hero[1],
+              f"{word} typed with the stick ({shown.strip()!r}): on the map, the hero {got}"))
+    # read back: random letters, and some good ones
+    tried, wrong = 0, []
+    lab.press(select=True)
+    lab.frames(30)
+    continue_screen(lab)
+    for k in range(30):
+        if k % 3 == 0:
+            word = password.make(rng.randrange(1, 64), rng.randrange(12, 100), rng.randrange(1, 10),
+                                 rng.randrange(1, 10), rng.randrange(0, 1000) * 10)
+        else:
+            word = "".join(rng.choice(password.ALPHABET) for _ in range(8))
+        for i, c in enumerate(word):
+            poke(lab, "RoomX0", password.ALPHABET.index(c), 16 + i)
+        lab.press(fire=True)
+        lab.frames(10)
+        want = password.read(word)
+        ok = (lab.z("RST") == 4) == (want is not None)
+        if want is not None:
+            ok = ok and (lab.z("WORLD"), bcd(lab.z("HPMAX")), lab.z("ATK"), lab.z("DEF")) == want[:4]
+            lab.press(select=True)
+            lab.frames(30)
+            continue_screen(lab)
+        else:
+            ok = ok and screen(lab)[0].startswith("THAT IS NO PASSWORD.")
+        tried += 1
+        if not ok:
+            wrong.append(word)
+    r.append((not wrong, f"{tried} passwords tried, good and bad, each read as the model reads it"
+              + (f"; NOT {wrong[:3]}" if wrong else "")))
     lab.finish(r)
 
 
@@ -489,7 +728,7 @@ def compose_worst(r):
     of sight, the player on it, and all six monsters on it, shown."""
     lab = Lab(str(ROM), str(SYM))
     lab.frames(40)
-    lab.press(fire=True)
+    enter(lab, 0)
     new_level(lab)
     idle(lab)
     m, sym = lab.m, lab.sym
@@ -535,7 +774,7 @@ def difficulty(r):
         lab = Lab(str(ROM), str(SYM))
         lab.m.ram[lab.sym[opt] & 0x7F] = value
         lab.frames(40)
-        lab.press(fire=True)
+        enter(lab, DEEP, FOUR)
         return lab, new_level(lab)
 
     for opt, switch, hard in ((0, False, False), (0, True, True), (1, True, False), (2, False, True)):
@@ -570,6 +809,9 @@ def main():
     play(r, turns)
     death(r)
     ending(r)
+    conquest(r)
+    world_map(r)
+    passwords(r)
     gear(r)
     compose_worst(r)
     difficulty(r)

@@ -201,8 +201,9 @@ Arrive  ldx PX
         cmp #T_STAIRS
         beq .down
         cmp #T_UP
-        beq .up
-        bcc .x                  ; floor, a door, a corridor
+        bcs .thing
+        rts                     ; floor, a door, a corridor
+.thing  beq .up
         cmp #T_TREASURE
         beq .trs
         cmp #T_GOLD
@@ -217,14 +218,19 @@ Arrive  ldx PX
         cld
         lda #MSG_GOLD
         bne .take
-.trs    lda #1                  ; the treasure: worth TREASURE gold, and
-        sta GOT                 ; now the way is up
+.trs    lda WORLD               ; the prize: carried, its gold, and now
+        ora #$80                ; the way is up
+        sta WORLD
+        ldx DUNGEON
+        lda DunPrize,x
         sed
-        lda GOLD+1
         clc
-        adc #>TREASURE
+        adc GOLD+1
         sta GOLD+1
         cld
+        lda #MSG_SHARD
+        cpx #DEEP
+        bne .take
         lda #MSG_TREASURE
         bne .take
 .ng     cmp #T_POTION
@@ -255,10 +261,16 @@ Arrive  ldx PX
         ldy PY
         jmp MapPut
 .down   lda #MSG_STAIRS
+        jmp TSetMsg
+.up     bit WORLD               ; the stairs up: not without the prize;
+        bmi .have               ; with it, up, or out from level 1
+        lda #MSG_BELOW
+        ldx DUNGEON
+        cpx #DEEP
         bne .say
-.up     lda #MSG_BELOW          ; the stairs up: not without the treasure;
-        ldx GOT                 ; with it, up, or out from level 1
-        beq .say
+        lda #MSG_BELOWP
+        bne .say
+.have
         lda #MSG_UPSTAIRS
         ldx DEPTH
         dex

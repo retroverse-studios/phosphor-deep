@@ -25,23 +25,13 @@ from labtest import Lab, report        # noqa: E402
 from make_font import G                # noqa: E402
 import gen                             # noqa: E402
 import mkdata                          # noqa: E402
+sys.path.insert(0, str(ROOT / "tests"))
+from cart import ROM, SYM, DEEP, FOUR, level_ram, level_seed, poke, enter, made, sync, new_level   # noqa: E402
 import screen_text                     # noqa: E402
 
 G = dict(G)
 G["\\"] = [".#.", ".#.", ".#.", ".#.", ".#."]
-ROM, SYM = ROOT / "build/phosphor-deep.bin", ROOT / "build/phosphor-deep.sym"
 
-
-def level_ram(lab):
-    """The cartridge RAM bank the level is in: bank DEPTH."""
-    return lab.m.e3ram[lab.z("DEPTH")]
-
-
-def level_seed(lab):
-    """The seed the level was made from, from its record."""
-    rec = 32 * mkdata.REC_ROW + mkdata.REC_SEED
-    ram = level_ram(lab)
-    return ram[rec] | ram[rec + 1] << 8
 CHECK = Path.home() / ".claude/skills/atari-2600/scripts/check.mjs"
 AUDV0 = 0x19
 ROOM_DEEP, ROOM_OPTS = 1, 2
@@ -100,8 +90,9 @@ def notes(lab, presses):
 def in_lab(r):
     lab = Lab(str(ROM), str(SYM))
     lab.frames(40)
-    entry = lab.text(32, G)                              # the title's lines are 8 dots apart
-    r.append((entry.startswith("  OPTIONS"), f"the title's second entry: {entry.rstrip()!r}"))
+    entry = lab.text(40, G)                              # the title's lines are 8 dots apart
+    r.append((entry.startswith("  OPTIONS"), f"the title's third entry: {entry.rstrip()!r}"))
+    lab.press("D")
     lab.press("D")
     lab.press(fire=True)
     lab.frames(40)
@@ -139,9 +130,12 @@ def in_lab(r):
     r.append((lab.z("room") == 0, "fire goes back to the title"))
     lab.press(fire=True)
     lab.frames(60)
-    r.append((lab.z("room") == ROOM_DEEP and settings(lab) == [0, 1, 2, 1, 1, 2], "into the game, the settings kept"))
-
-    lev = gen.Level(level_seed(lab))
+    r.append((lab.z("room") == ROOM_DEEP and lab.z("RST") == 4 and settings(lab) == [0, 1, 2, 1, 1, 2],
+              "into the game (the world map), the settings kept"))
+    enter(lab, 0)                                        # into the Old Barrow
+    made(lab)
+    lab.frames(30)
+    lev = gen.Level(level_seed(lab), 1, 0)
     x, y, d = straight(lev)                              # somewhere with 4 steps ahead
     put(lab, x, y)
     moved = steps(lab, d, 40)
@@ -187,17 +181,18 @@ def checker_shots(taps, frames, shots):
 
 def in_checker(r):
     # flicker chosen: one frame reads wrong, two frames together read right
-    timing, pics, text, both = checker_shots(["down@50", "fire@80", "right@140"], 205, [200, 201])
+    timing, pics, text, both = checker_shots(["down@50", "down@65", "fire@80", "right@140"], 205, [200, 201])
     r.append(("TIMING OK" in timing, f"flicker: {timing}"))
     one = text[200][2]
     r.append((both[2] == "> DISPLAY   FLICKER     " and one != both[2],
               f"flicker: one frame shows half ({one!r}), two read {both[2]!r}"))
     # amber, in the game
-    taps = ["down@50", "fire@80", "down@140", "down@170", "right@200", "right@230", "fire@260", "fire@300"]
-    timing, pics, text, _ = checker_shots(taps, 385, [380])
-    colours = {c for c in pics[380].getdata() if c != (0, 0, 0)}
-    r.append(("TIMING OK" in timing and colours == {(210, 164, 74)} and text[380][12].startswith("HP12/12"),
-              f"amber phosphor in the game: colours {colours}, status {text[380][12]!r}"))
+    taps = ["down@50", "down@65", "fire@80", "down@140", "down@170", "right@200", "right@230", "fire@260", "fire@300"]
+    timing, pics, text, _ = checker_shots(taps, 445, [440])
+    colours = {c for c in pics[440].getdata() if c != (0, 0, 0)}
+    status = [l for l in text[440] if l.startswith("HP12/12")]   # (the chart above the text: its lines move)
+    r.append(("TIMING OK" in timing and colours == {(210, 164, 74)} and bool(status),
+              f"amber phosphor on the world map: colours {colours}, status {status!r}"))
 
 
 def main():

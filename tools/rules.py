@@ -20,8 +20,8 @@ Then:
    0 HP or under is killed, and the player's most HP and HP grow by its
    kind's gain (mkdata.MON_GAIN), to 99 at most. Otherwise what the player stands on is taken:
    gold (10 pieces), a potion (HP to the most), a sword (attack + 1),
-   armour (defence + 1), each up to 9, or the treasure (1000 gold, and
-   the way is up).
+   armour (defence + 1), each up to 9, or the dungeon's prize, a shard or
+   the Phosphor (its gold, and the way is up).
 3. Each monster, 0 to 5. Asleep, it wakes if it can see the player (the
    player can see it): it is next to the player, or in the room the player
    is in. Awake and next to the player, it attacks (not diagonally into or
@@ -53,6 +53,7 @@ class Game:
     def __init__(self, lev, hp=12, hpmax=12, turns=0, hard=False, atk=mkdata.P_ATK, dfn=mkdata.P_DEF, gold=0):
         self.lev, self.rng, self.hard = lev, lev.rng, hard
         self.atk, self.dfn, self.gold, self.got = atk, dfn, gold, False
+        self.world = 0            # the dungeons conquered, a bit each
         self.slow = False         # healing every 16th turn, not 8th
         self.tiles = [row[:] for row in lev.tiles]
         self.px, self.py = lev.start
@@ -122,7 +123,7 @@ class Game:
         start if it is new, else on the stairs the way they came (down:
         the stairs up; up: the stairs down). A level made before keeps the
         random numbers going from `other`."""
-        for k in ("hp", "hpmax", "turns", "hard", "slow", "atk", "dfn", "gold", "got"):
+        for k in ("hp", "hpmax", "turns", "hard", "slow", "atk", "dfn", "gold", "got", "world"):
             setattr(self, k, getattr(other, k))
         if not new:
             self.rng = other.rng
@@ -133,18 +134,22 @@ class Game:
         return self
 
     def stir(self):
-        """A level entered again with the treasure: every monster on it wakes,
-        and each empty place but the player's room may get an awake wraith
-        (a chance of mkdata.CLIMB_CHANCE in 8), in its room, unless another
-        monster stands where it would go."""
+        """A level entered again with the prize: every monster on it wakes,
+        and each empty place but the player's room may get one of the
+        dungeon's risen dead, awake (its chance in 8; in the Deep, one less
+        for each shard beyond those that opened it), in its room, unless
+        another monster stands where it would go."""
         here = self.room(self.px, self.py)
-        kind = mkdata.WRAITH
+        dun = mkdata.DUNGEONS[self.lev.dungeon]
+        kind, chance = dun[6], dun[7]
+        if self.lev.dungeon == mkdata.DEEP:
+            chance -= max(0, self.shards() - mkdata.SHARDS_NEEDED)
         for n in range(gen.NMON):
             m = self.mons[n]
             if m:
                 m[4] |= AWAKE
                 continue
-            if n == here or self.rng.rand(8) >= mkdata.CLIMB_CHANCE:
+            if n == here or self.rng.rand(8) >= chance:
                 continue
             x0, y0, x1, y1 = self.lev.rooms[n]
             x = x0 + 1 + self.rng.rand(x1 - x0 - 1)
@@ -166,13 +171,24 @@ class Game:
                 break
             self.monster_turn(n)
 
+    def shards(self):
+        return bin(self.world & 0x3F).count("1")
+
+    def conquer(self):
+        """Out of a lesser dungeon with its shard: it is conquered, and the
+        road back to the map heals."""
+        self.world |= 1 << self.lev.dungeon
+        self.got = False
+        self.hp = self.hpmax
+
     def take(self):
         x, y = self.px, self.py
         t = self.tile(x, y)
         if t < gen.T_GOLD:
             return
         if t == gen.T_TREASURE:
-            self.gold += 1000
+            prize = mkdata.DUNGEONS[self.lev.dungeon][9]
+            self.gold += (prize >> 4) * 1000 + (prize & 15) * 100
             self.got = True
         elif t == gen.T_GOLD:
             self.gold += 10

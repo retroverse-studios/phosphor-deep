@@ -1,5 +1,5 @@
 ; The game's variables (zero page, from ROOMZP).
-RST     ds 1                    ; 0 = making the level, 1 = playing, 2 = dead, 3 = won
+RST     ds 1                    ; 0 = making the level, 1 = playing, 2 = dead, 3 = won, 4 = the map
 GSTEP   ds 1                    ; making the level: the kind of unit (gen.inc)
 RoomX0  ds 6                    ; the rooms, walls included
 RoomY0  ds 6
@@ -13,7 +13,8 @@ GOLD    ds 2                    ; BCD, low byte first
 DEPTH   ds 1                    ; BCD
 ATK     ds 1                    ; the player's attack, 0-9
 DEF     ds 1                    ; and defence
-GOT     ds 1                    ; 1 once the treasure is taken
+WORLD   ds 1                    ; the dungeons conquered, bits 0-5; bit 7: the prize carried
+DUNGEON ds 1                    ; the dungeon the player is in, 0-6 (DEEP: the Phosphor Deep)
 MSG     ds 1                    ; the message on line 0
 MNAME   ds 1                    ; the monster kind it names
 MTURN   ds 1                    ; the turn's next unit (turn.inc); $FF: none
@@ -42,4 +43,20 @@ lbuf    ds 12                   ; a half line: tiles, then characters
 GROW    = LROW                  ; the room row being drawn
 GI      = ATTN                  ; which unit of its kind (GSTEP)
 SROOM   = DX                    ; the start's room
+; Only on the world map (RST 4), where no level's rooms are needed.
+SITE    = RoomX0                ; the dungeon chosen
+MFLOORS = RoomX0+1              ; its floors, for its line
+MSHARDS = RoomX0+2              ; the shards the hero has
+MROW    = RoomX0+3              ; the chart's next unit (world.inc)
+MPTR    = RoomX0+4              ; and where its next row is (2 bytes)
+MFI     = RoomX0+6              ; a flag's dot
+LITSITE = RoomX0+7              ; the dungeon whose mark is drawn inverted ($FF: none)
+BSITE   = RoomX0+8              ; the mark being redrawn,
+BROW    = RoomX0+9              ; its next row (0-4; 5: none being redrawn)
+BLIT    = RoomX0+10             ; and whether inverted
+PWB     = RoomX0+11             ; a password's five bytes (world.inc)
+PWBUF   = RoomX0+16             ; and its eight letters, 0-31
+; Only on the map and the CONTINUE screen (RST 5), where no step is taken.
+MPASS   = DX                    ; 1: the map shows the password
+PWPOS   = DY                    ; the letter being changed
 TROOM   = DY                    ; the stairs' room

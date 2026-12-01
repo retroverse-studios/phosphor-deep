@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Play a list of single moves in the headless checker and print the screen
-(both flicker frames laid over each other) after each one.
+(both flicker frames laid over each other) after each one, in the first
+dungeon (the title's first entry, then fire on the world map).
 
     python3 tests/walk.py R R R U R R R R R
 Moves: U D L R, two letters for a diagonal (UR, DL...), F for fire.
@@ -20,9 +21,9 @@ SETTLE = 12       # frames after a press before looking
 
 
 def run(moves):
-    args = ["node", str(CHECK), str(ROOT / "build/phosphor-deep.bin"), "--cart", "3E", "--tap", "fire@60"]
+    args = ["node", str(CHECK), str(ROOT / "build/phosphor-deep.bin"), "--cart", "3E", "--tap", "fire@60", "--tap", "fire@100"]
     shots = []
-    f = 100
+    f = 160
     for m in moves:
         for ch in m:
             args += ["--tap", f"{NAMES[ch]}@{f}"]

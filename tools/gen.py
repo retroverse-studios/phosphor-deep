@@ -3,7 +3,7 @@
 (src/rooms/gen.inc) follows draw for draw, so a test can check the one
 against the other.
 
-    python3 tools/gen.py SEED [DEPTH]    print the level the seed makes
+    python3 tools/gen.py SEED [DEPTH [DUNGEON]]    print the level the seed makes
     python3 tools/gen.py --check N       N seeds: every level can be walked
                                          from the start to the stairs
 
@@ -14,13 +14,15 @@ leaving at least one free column at the cell's right edge, so neighbouring
 rooms never touch. Corridors join each room to the one on its right, and
 1-3 columns (at random) join their top room to the one below, so every
 room can be reached. The player starts in a random room, and the stairs
-are in a room of the other row of cells (on the last level, the treasure
-is there instead, and there are no stairs down). Then gold, a potion, a
+are in a room of the other row of cells (on a dungeon's last floor, its
+shard or the Phosphor is there instead, and there are no stairs down). Then gold, a potion, a
 sword and armour, each perhaps. Last, each room but the start's
 may get a monster, of a kind the depth allows (mkdata.MONSTERS); monster n is
-always room n's, so there are six places for them. On the dragon's level the
-stairs' room's monster is the dragon, asleep on the stairs, with no random
-numbers drawn for it. The stairs up (where the player starts) are put in
+always room n's, so there are six places for them. A floor's monsters are
+those of row floor + the dungeon's ROW_ADD (mkdata.DUNGEONS). On the guard
+floor (the last, or the Deep's 8th) the stairs' room's monster is the
+guardian, asleep on the stairs or the shard, with no random numbers drawn
+for it. The stairs up (where the player starts) are put in
 after everything else.
 
 The random numbers are a 16-bit xorshift (7, 9, 8), as six 6502
@@ -65,7 +67,11 @@ class Rng:
 
 
 class Level:
-    def __init__(self, seed, depth=1):
+    def __init__(self, seed, depth=1, dungeon=mkdata.DEEP):
+        dun = mkdata.DUNGEONS[dungeon]
+        self.dungeon, self.last = dungeon, dun[2]
+        row = min(mkdata.ROW_MAX, depth + dun[3])
+        guard, gfloor = dun[4], dun[5] or dun[2]
         r = self.rng = Rng(seed)
         self.tiles = [[T_ROCK | NOROOM] * W for _ in range(H)]
         # the plan: rooms, then which columns join top to bottom, start and stairs
@@ -93,7 +99,7 @@ class Level:
                 self.downward(c)
         # stairs, the start, gold, a potion, a sword and armour
         sx, sy = self.stairs = self.spot(self.stairs_room)
-        self.put(sx, sy, T_TREASURE if depth == mkdata.LAST_DEPTH else T_STAIRS, self.stairs_room)
+        self.put(sx, sy, T_TREASURE if depth == self.last else T_STAIRS, self.stairs_room)
         self.start = self.spot(self.start_room)
         for t, n in ((T_GOLD, 6), (T_GOLD, 6), (T_POTION, 8), (T_SWORD, 12), (T_ARMOUR, 12)):
             room = r.rand(n)
@@ -106,12 +112,12 @@ class Level:
         for n in range(NMON):
             if n == self.start_room:
                 continue
-            if depth == mkdata.DRAGON_DEPTH and n == self.stairs_room:
-                self.monsters[n] = [sx, sy, mkdata.DRAGON, MONSTERS[mkdata.DRAGON][2], 0]
+            if depth == gfloor and n == self.stairs_room:
+                self.monsters[n] = [sx, sy, guard, MONSTERS[guard][2], 0]
                 continue
-            if r.rand(8) >= MON_CHANCE[depth]:
+            if r.rand(8) >= MON_CHANCE[row]:
                 continue
-            kind = MON_FIRST[depth] + r.rand(MON_KINDS[depth])
+            kind = MON_FIRST[row] + r.rand(MON_KINDS[row])
             x, y = self.spot(n)
             self.monsters[n] = [x, y, kind, MONSTERS[kind][2], 0]
         self.put(*self.start, T_UP, self.start_room)
@@ -215,22 +221,24 @@ class Level:
                         bad.append(f"room {n} has a door in a corner")
         if self.start_room // 3 == self.stairs_room // 3:
             bad.append("the stairs are in the start's row of cells")
-        down = T_TREASURE if self.depth == mkdata.LAST_DEPTH else T_STAIRS
+        down = T_TREASURE if self.depth == self.last else T_STAIRS
         stairs = [(x, y) for y in range(H) for x in range(W) if self.tiles[y][x] & 15 == down]
         if len(stairs) != 1:
             bad.append(f"{len(stairs)} stairs down (or treasure)")
-        if self.depth == mkdata.LAST_DEPTH and any(t & 15 == T_STAIRS for row in self.tiles for t in row):
+        if self.depth == self.last and any(t & 15 == T_STAIRS for row in self.tiles for t in row):
             bad.append("stairs down on the last level")
         if self.tiles[self.start[1]][self.start[0]] & 15 != T_UP:
             bad.append("the start is not the stairs up")
         for n, m in enumerate(self.monsters):
             if m and (self.tiles[m[1]][m[0]] >> 4 & 7 != n or (m[0], m[1]) not in reach):
                 bad.append(f"monster {n} is not in its room")
-        dragons = [m for m in self.monsters if m and m[2] == mkdata.DRAGON]
-        if self.depth == mkdata.DRAGON_DEPTH and (len(dragons) != 1 or tuple(dragons[0][:2]) != self.stairs):
-            bad.append("the dragon is not on the stairs")
-        if self.depth != mkdata.DRAGON_DEPTH and dragons:
-            bad.append("a dragon off its level")
+        dun = mkdata.DUNGEONS[self.dungeon]
+        guards = [m for m in self.monsters if m and m[2] == dun[4]]
+        gfloor = dun[5] or dun[2]
+        if self.depth == gfloor and (len(guards) != 1 or tuple(guards[0][:2]) != self.stairs):
+            bad.append("the guardian is not on the stairs")
+        if self.depth != gfloor and guards:
+            bad.append("a guardian off its floor")
         return bad
 
 
@@ -251,5 +259,6 @@ def check(n):
 if __name__ == "__main__":
     if sys.argv[1] == "--check":
         sys.exit(0 if check(int(sys.argv[2])) else 1)
-    lev = Level(int(sys.argv[1], 0), int(sys.argv[2]) if len(sys.argv) > 2 else 1)
+    lev = Level(int(sys.argv[1], 0), int(sys.argv[2]) if len(sys.argv) > 2 else 1,
+                int(sys.argv[3]) if len(sys.argv) > 3 else mkdata.DEEP)
     print("\n".join(lev.text()))
