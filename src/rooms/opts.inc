@@ -1,15 +1,15 @@
 ; Phosphor Deep: the options page, room 2, from the title's second entry.
 ;
-; Four settings, one a line. Up and down choose one, left and right change
+; Six settings, one a line. Up and down choose one, left and right change
 ; it, fire goes back to the title (SELECT does too: the kit's). A change
 ; takes effect at once: the display from the next frame (the kit's
 ; variable flicker), the phosphor's colour on this page as well.
 ;
-; Thirteen lines, as the game's: 0 the title, 2-5 the settings, 8-10 the
+; Thirteen lines, as the game's: 0 the title, 2-7 the settings, 9-11 the
 ; keys, 12 the pause switch. A changed line is marked dirty and redrawn a
 ; half line a unit, while the frame has time.
 
-NOPTS           = 4
+NOPTS           = 6
 OPT_LINE0       = 2             ; the first setting's line
 NLINES          = 13
 
@@ -218,21 +218,23 @@ OptBit    .byte 1, 2, 4, 8, 16, 32, 64, 128
 OptRow .byte 0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72
 
 ; The settings: where each is kept, how many values, its first value's name.
-OptAddr .byte flicker, OPT_SOUND, OPT_PHOS, OPT_WALK
-OptCount .byte 2, 2, 4, 3
-OptFirst .byte 0, 2, 4, 8
-OptNameOff .byte 0, 10, 20, 30
+OptAddr .byte flicker, OPT_SOUND, OPT_PHOS, OPT_WALK, OPT_MON, OPT_HEAL
+OptCount .byte 2, 2, 4, 3, 3, 3
+OptFirst .byte 0, 2, 4, 8, 11, 14
+OptNameOff .byte 0, 10, 20, 30, 40, 50
 OptNames
         .byte "DISPLAY   "
         .byte "SOUND     "
         .byte "PHOSPHOR  "
         .byte "WALK      "
+        .byte "MONSTERS  "
+        .byte "HEALING   "
 
 ; The phosphor's colour on this page, as the game's first floor shows it.
 PhosCol .byte $CA, $CA, $2A, $0E
 
-ValLo   .byte <V0, <V1, <V2, <V3, <V4, <V5, <V6, <V7, <V8, <V9, <V10
-ValHi   .byte >V0, >V1, >V2, >V3, >V4, >V5, >V6, >V7, >V8, >V9, >V10
+ValLo   .byte <V0, <V1, <V2, <V3, <V4, <V5, <V6, <V7, <V8, <V9, <V10, <V11, <V8, <V13, <V14, <V8, <V10
+ValHi   .byte >V0, >V1, >V2, >V3, >V4, >V5, >V6, >V7, >V8, >V9, >V10, >V11, >V8, >V13, >V14, >V8, >V10
 V0      .byte "SCANLINES   "
 V1      .byte "FLICKER     "
 V2      .byte "ON          "
@@ -244,12 +246,15 @@ V7      .byte "WHITE       "
 V8      .byte "NORMAL      "
 V9      .byte "FAST        "
 V10     .byte "SLOW        "
+V11     .byte "LEFT SWITCH "        ; (as the console's difficulty switches)
+V13     .byte "HARD        "
+V14     .byte "RIGHT SWITCH"
 
 ; The lines of fixed text (the settings' lines are put together above).
 TextLo  .byte <TTitle, <TBlank, <TBlank, <TBlank, <TBlank, <TBlank, <TBlank
-        .byte <TBlank, <TUpDown, <TLeftRight, <TFire, <TBlank, <TPause
+        .byte <TBlank, <TBlank, <TUpDown, <TLeftRight, <TFire, <TPause
 TextHi  .byte >TTitle, >TBlank, >TBlank, >TBlank, >TBlank, >TBlank, >TBlank
-        .byte >TBlank, >TUpDown, >TLeftRight, >TFire, >TBlank, >TPause
+        .byte >TBlank, >TBlank, >TUpDown, >TLeftRight, >TFire, >TPause
 TTitle  .byte "        OPTIONS         "
 TBlank  .byte "                        "
 TUpDown .byte "UP OR DOWN TO CHOOSE    "

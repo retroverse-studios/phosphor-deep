@@ -24,6 +24,10 @@ These override the sections below where they disagree.
 
 **The ending and the difficulty switches (2026-12-01).** The dungeon is 9 levels. DLVL 1-7 are ordinary levels. DLVL 8 is the dragon's: its stairs down are guarded by the dragon. DLVL 9 is the treasure vault, a small level with the treasure and no stairs down. Taking the treasure turns the game round: each level now has up stairs (`<`) where the player came in, and the player climbs DLVL 9 to 1 and out. Every level is kept as it was left, each in its own cartridge RAM bank (bank = DEPTH, 1-9; about 30 banks are free), so dead monsters stay dead and taken gold stays taken. Climbing out with the treasure shows a win screen with the score; dying anywhere shows the tombstone with the score. The score is the gold, plus the treasure's worth if carried, plus a bonus for escaping. The console's two difficulty switches each also get a row on the options page, so they can be found and set without knowing the console (in an emulator they are just keys): SWITCH (the default: the console switch decides), NORMAL or HARD. Left at A or HARD: monsters hit 1 harder (prototype 5). Right at A or HARD: proposed, slow healing (1 HP every 16 turns, not 8). The options are in zero page, which is full, so they will be packed into one byte or moved to a cartridge RAM bank.
 
+**The ending, as built (prototype 7, M6).** As decided above, with these changes. The stairs up `<` are on every level from the start, where the player came in (on level 1, the way out); without the treasure, fire on them is a wait and stepping on them says THE TREASURE IS BELOW. The dragon sleeps on level 8's stairs down, in their room's monster slot, with no random numbers drawn for it, so the rest of the level is as it would have been. Level 9 is an ordinary generated level with the treasure `*` where the stairs down would be. The treasure is worth 1,000 gold on pickup; the score is the gold, with no separate escape bonus. Each level lives in RAM bank DEPTH, with a record in row 11 of the bank: the six rooms (24 bytes), where the stairs down and up are, and the seed. Two generator units write and read it: Keep (when a level is made; 32.9 ticks, asks 35) and Load (when one is entered again; 25.7, asks 28). Entering a level made before puts the player on the stairs the way they came and redraws it as remembered; its monsters are where they were. The win screen is a second set of 11 template lines after the tombstone's (RST 3). The two difficulty settings are MONSTERS (LEFT SWITCH, NORMAL, HARD) and HEALING (RIGHT SWITCH, NORMAL, SLOW), each a byte beside the other settings; zero page paid for them by moving the level seed into the record and sharing GI with ATTN. Composing the screen's lines and all the text moved to a new slice 6, which left slice 3 with over 800 bytes free.
+
+**Balance (prototype 7).** With a fixed 12 HP no simulated game reached the treasure: zombies on level 5 and the dragon killed every one. Whole games in `tools/rules.py` with a bot (fight what is in sight, take what is in the room, rest below 60% HP, rest to full before the dragon) chose the numbers: each kill adds to the most HP and to HP, 1 for a rat or kobold, 2 for a snake or orc, 3 for a zombie (`MON_GAIN`, 99 at most), and the dragon is 35 HP, attack 6, defence 2, down from 40/7/3. The bot then wins about 1 game in 5, and the dragon is what kills it most. A player who hunts for gear does better. Every bot that took the treasure got out: the climb is easy, which M7 may change.
+
 - **Cartridge: 8K F8 with SuperChip** (8K ROM, 128 bytes extra RAM, no ARM). 16K F6SC is the fallback if ROM runs out. E7 and 3E+ are dropped.
 - **Kernel: pair tables, no pixel buffer.** Every pair of glyphs is pre-drawn in ROM. Each text row is the classic 6-pointer score loop, with pointers set during the 2 blank lines between rows. The same kernel sits at the same address in both banks, so switching bank between rows switches glyph set: bank 1 = map glyphs, bank 0 = status digits and messages.
 - **Screen: 16 rows x 12 columns.** 1 message row, 13 map rows, 2 status rows. 3x5 glyphs, each glyph row 2 scanlines tall. Colour per row, set at runtime.
@@ -124,7 +128,7 @@ Map tiles fit in 4 bits, so there are exactly 16 map glyphs. Text uses a separat
 | 6 | `$` | Gold | 14 | `Z` | Zombie |
 | 7 | `!` | Potion | 15 | `D` | Dragon (final boss) |
 
-Opening a door by bumping it turns it into floor (an open door needs no extra glyph). There is no up staircase because the descent is one-way.
+Opening a door by bumping it turns it into floor (an open door needs no extra glyph). The stairs up `<` are where the player came in; they lead up only with the treasure.
 
 **Pipeline each turn:**
 
@@ -158,13 +162,13 @@ PRNG: an 8-bit linear feedback shift register (LFSR), about 10 bytes of code.
 | Snake `S` | 6 | 3 | 1 | Levels 3-6 |
 | Orc `o` | 10 | 4 | 1 | Levels 4-7 |
 | Zombie `Z` | 16 | 4 | 2 | Levels 5-8 |
-| Dragon `D` | 40 | 7 | 3 | Level 8 only |
+| Dragon `D` | 35 | 6 | 2 | Level 8 only, asleep on the stairs down |
 
 These numbers are a starting point for playtesting, not tuned values.
 
 **Items.** Gold `$` adds to the score. A potion `!` heals 8 HP. A weapon `)` raises attack by 1, and armour `[` raises defence by 1. Items are used on pickup, so there is no inventory screen.
 
-**Win and lose.** Kill the dragon on level 8, take the treasure on level 9, and climb back out of level 1: the game shows a win screen with the score. At 0 HP it shows the tombstone with depth and score, and fire restarts. See the ending's decision above.
+**Win and lose.** Kill the dragon on level 8, take the treasure on level 9, and climb back out of level 1: the game shows a win screen with the gold. At 0 HP it shows the tombstone with depth and gold, and fire restarts. See the ending's decisions above.
 
 ## Controls
 
@@ -173,12 +177,13 @@ Everything works on a single joystick and the console switches, so no keyboard i
 | Input | Action |
 | --- | --- |
 | Joystick direction | Move one tile, or attack if a monster is there; auto-repeat after a short hold (about 10 frames) |
-| Fire, no direction | Context action: take stairs if standing on them, otherwise wait one turn |
+| Fire, no direction | Context action: take the stairs down, or up with the treasure; otherwise wait one turn |
 | Fire + direction | Search the adjacent tile for hidden doors (stretch goal) |
 | Game Reset | Start a new game |
 | Game Select | Re-show the last 2 messages |
 | B/W switch | Toggle green or amber phosphor |
-| Left difficulty switch | A = monsters hit harder, B = normal |
+| Left difficulty switch | A = monsters hit 1 harder, B = normal (or the MONSTERS option) |
+| Right difficulty switch | A = healing every 16 turns, B = every 8 (or the HEALING option) |
 
 ## Data and memory map
 
@@ -241,7 +246,7 @@ Each milestone ends in something you can see running in Stella, and milestone 0 
 4. **M3, generator.** Random rooms and corridors, stairs, and a new level on descent. *Done in prototype 4.*
 5. **M4, monsters and combat.** The monster table, simple chase AI, bump combat, death screen. *Done in prototype 5.*
 6. **M5, items and fog.** Gold, potions, gear, field of view and remembered tiles. *Done in prototype 6.*
-7. **M6, the ending.** The dragon on level 8, the treasure vault on level 9, kept levels and up stairs for the climb out, the win screen and the score, and the difficulty switches on the options page.
+7. **M6, the ending.** The dragon on level 8, the treasure vault on level 9, kept levels and up stairs for the climb out, the win screen and the score, and the difficulty switches on the options page. *Done in prototype 7.*
 8. **M7, polish.** Title screen, a few beeps, tuning of numbers.
 9. **Stretch.** PAL build, hidden doors and searching, more monster types, a high-score screen.
 

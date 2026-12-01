@@ -17,6 +17,8 @@
 ;   4  GI 0: the stairs and the start; 1-5: gold, gold, a potion, a
 ;      sword, armour (each may not be there); 6-11: room GI-6's monster,
 ;      or none
+;   5  the level's record (Keep), then GEN_DONE
+;   6  (GEN_LOAD) a level made before, entered again (Load), then GEN_DONE
 ;
 ; Its scratch is lbuf's 12 bytes: nothing is drawn while a level is made.
 
@@ -55,8 +57,8 @@ GenUnit ldx GSTEP
         pha
         rts
 
-GenLo   .byte <(PlanRoom-1), <(ClearRow-1), <(RoomRow-1), <(Link-1), <(Items-1)
-GenHi   .byte >(PlanRoom-1), >(ClearRow-1), >(RoomRow-1), >(Link-1), >(Items-1)
+GenLo   .byte <(PlanRoom-1), <(ClearRow-1), <(RoomRow-1), <(Link-1), <(Items-1), <(Keep-1), <(Load-1)
+GenHi   .byte >(PlanRoom-1), >(ClearRow-1), >(RoomRow-1), >(Link-1), >(Items-1), >(Keep-1), >(Load-1)
 
 ; ---------------------------------------------------------------- 0: the plan
         SUBROUTINE
@@ -341,15 +343,26 @@ PutDoor asl
         SUBROUTINE
 Items   ldx GI
         bne .thing
-        ldx TROOM               ; the stairs
-        jsr Spot
+        ldx TROOM               ; the stairs, or on the last level the
+        jsr Spot                ; treasure
+        lda #T_STAIRS
+        ldy DEPTH
+        cpy #LAST_DEPTH
+        bne .st
+        lda #T_TREASURE
+.st     sta gtile
         lda TROOM
         asl
         asl
         asl
         asl
-        ora #T_STAIRS
+        ora gtile
+        ldy cy
         jsr MapPut
+        lda cx                  ; kept for the record (tx and ty are free
+        sta tx                  ; once the corridors are drawn)
+        lda cy
+        sta ty
         ldx SROOM               ; the start
         jsr Spot
         stx PX
@@ -394,7 +407,19 @@ Items   ldx GI
         lda gn
         cmp SROOM
         beq .none
-        lda #8
+        cmp TROOM               ; the dragon's level: the dragon, asleep on
+        bne .rnd                ; the stairs (no random numbers for it)
+        lda DEPTH
+        cmp #DRAGON_DEPTH
+        bne .rnd
+        lda #DRAGON
+        sta gh
+        lda tx
+        sta cx
+        lda ty
+        sta cy
+        jmp .put
+.rnd    lda #8
         jsr RandN
         ldx DEPTH
         cmp MonChance,x
@@ -406,7 +431,7 @@ Items   ldx GI
         sta gh
         ldx gn
         jsr Spot
-        ldx gw
+.put    ldx gw
         lda cx
         ldy #F_X
         jsr MapPut
@@ -432,8 +457,72 @@ Items   ldx GI
         lda GI
         cmp #6+NMON
         bne .x
-        inc GSTEP               ; the level is made (GEN_DONE)
+        inc GSTEP               ; then the record
 .x      rts
+
+; ---------------------------------------------------------------- 5, 6: the record
+; Keep: the stairs up where the player starts; and the level's record, row
+; REC_ROW of its bank: the rooms (as RoomX0 to RoomY1 lie in zero page), and
+; where its stairs down and up are, so it can be entered again. (NewLevel
+; put the seed there.)
+        SUBROUTINE
+Keep    lda SROOM
+        asl
+        asl
+        asl
+        asl
+        ora #T_UP
+        ldx PX
+        ldy PY
+        jsr MapPut
+        ldx #23
+.r      lda RoomX0,x
+        ldy #REC_ROW
+        jsr MapPut
+        dex
+        bpl .r
+        ldx #REC_DOWN
+        ldy #REC_ROW
+        lda tx
+        jsr MapPut
+        inx
+        ldy #REC_ROW
+        lda ty
+        jsr MapPut
+        ldx #REC_UP
+        ldy #REC_ROW
+        lda PX
+        jsr MapPut
+        inx
+        ldy #REC_ROW
+        lda PY
+        jsr MapPut
+        lda #GEN_DONE
+        sta GSTEP
+        rts
+
+; Load: a level entered again: its rooms back from the record, and the
+; player on its stairs down (GI 0: coming up) or up (GI 1: coming down).
+Load    ldx #23
+.l      ldy #REC_ROW
+        jsr MapGet
+        sta RoomX0,x
+        dex
+        bpl .l
+        ldx #REC_DOWN
+        lda GI
+        beq .at
+        ldx #REC_UP
+.at     ldy #REC_ROW
+        jsr MapGet
+        sta PX
+        inx
+        ldy #REC_ROW
+        jsr MapGet
+        sta PY
+        lda #GEN_DONE
+        sta GSTEP
+        rts
 
 ThingRooms .byte 6, 6, 8, 12, 12
 ThingTile  .byte T_GOLD, T_GOLD, T_POTION, T_SWORD, T_ARMOUR

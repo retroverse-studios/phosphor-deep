@@ -11,6 +11,7 @@ SL_DATA         = 2             ; help pages
 SL_DEEP         = 3             ; the game
 SL_OPTS         = 4             ; the options page
 SL_GEN          = 5             ; the level slice: the generator, the monsters' turn
+SL_TEXT         = 6             ; the text slice: composing the screen's lines, and the text
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 
         include "kit_defs.inc"
@@ -19,7 +20,6 @@ NITEMS          = 2
 ROOM_DEEP       = 1
 ROOM_OPTS       = 2
 HELP_DEEP       = 0
-RAM_MAP         = 1             ; cartridge RAM bank holding the level
 
 ; The settings, which every room keeps: the kit clears no room's variables,
 ; and these come before all of them. 0 at power on is the default. The
@@ -28,6 +28,8 @@ RAM_MAP         = 1             ; cartridge RAM bank holding the level
 OPT_SOUND       ds 1            ; 0 on, 1 off
 OPT_PHOS        ds 1            ; the phosphor: 0 by depth, 1 green, 2 amber, 3 white
 OPT_WALK        ds 1            ; a held stick: 0 normal, 1 fast, 2 slow
+OPT_MON         ds 1            ; monsters: 0 as the left difficulty switch, 1 normal, 2 hard
+OPT_HEAL        ds 1            ; healing: 0 as the right difficulty switch, 1 normal, 2 slow
 RNG             ds 2            ; the random numbers (gen.inc), kept from game to game
 CARTZP                          ; the rooms' own variables, laid over one another
 
@@ -76,8 +78,17 @@ ZPEND   = DEEPZP_END
         include "rooms/turn.inc"
         ECHO "slice 5, level:", [$F800 - *]d, "bytes free"
 
-        org 6 * $800
+        org SL_TEXT * $800
         rorg $F000
-        ds (SLICES - 7) * $800, $FF
+        include "rooms/text.inc"
+        ECHO "slice 6, text:", [$F800 - *]d, "bytes free"
+        IF TextGo != FarGo
+            ECHO "TextGo must be at FarGo's address"
+            ERR
+        ENDIF
+
+        org 7 * $800
+        rorg $F000
+        ds (SLICES - 8) * $800, $FF
 
         include "kit_fixed.inc"

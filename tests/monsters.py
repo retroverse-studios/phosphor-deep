@@ -15,9 +15,10 @@ only in the player's room), the player, the monsters the player sees, the
 message naming the monster. On the stairs, down. Each kind of
 turn unit is timed against TURN_TICKS. Then death: the HP set to 1 and the
 player left beside an awake monster, the tombstone, and fire after a
-moment starting a new game. Then gear: a sword and armour picked up, the
-message and the status line. Last, the left difficulty switch at A: a
-monster hits 1 harder.
+moment starting a new game. Then the ending: down to the treasure and up
+and out, each level as it was left, and the win screen. Then gear: a
+sword and armour picked up, the message and the status line. Last, the
+difficulty: monsters 1 harder, healing half as fast, by option or switch.
 """
 import random
 import sys
@@ -36,7 +37,18 @@ import rules                           # noqa: E402
 G = dict(G)
 G["\\"] = [".#.", ".#.", ".#.", ".#.", ".#."]
 ROM, SYM = ROOT / "build/phosphor-deep.bin", ROOT / "build/phosphor-deep.sym"
-RAM_MAP = 1
+
+
+def level_ram(lab):
+    """The cartridge RAM bank the level is in: bank DEPTH."""
+    return lab.m.e3ram[lab.z("DEPTH")]
+
+
+def level_seed(lab):
+    """The seed the level was made from, from its record."""
+    rec = 32 * mkdata.REC_ROW + mkdata.REC_SEED
+    ram = level_ram(lab)
+    return ram[rec] | ram[rec + 1] << 8
 STICK = {(1, 0): "R", (-1, 0): "L", (0, 1): "D", (0, -1): "U",
          (1, 1): "RD", (-1, 1): "LD", (1, -1): "RU", (-1, -1): "LU"}
 
@@ -46,7 +58,7 @@ def bcd(v):
 
 
 def mons(lab):
-    ram = lab.m.e3ram[RAM_MAP]
+    ram = level_ram(lab)
     out = []
     for n in range(gen.NMON):
         f = [ram[32 * i + mkdata.MON_COL + n] for i in range(5)]
@@ -70,7 +82,7 @@ def screen(lab):
 
 def want_level(lab, g):
     """The level lines: what the player has seen, the player, the monsters seen."""
-    ram = lab.m.e3ram[RAM_MAP]
+    ram = level_ram(lab)
     here = g.room(g.px, g.py)
     rows = []
     for y in range(gen.H):
@@ -138,8 +150,8 @@ def timed(lab):
 def same(lab, g):
     gold = bcd(lab.z("GOLD")) + 100 * bcd(lab.z("GOLD", 1))
     got = (lab.z("PX"), lab.z("PY"), bcd(lab.z("HP")), lab.z("TURNS"), lab.z("RST") == 2,
-           gold, lab.z("ATK"), lab.z("DEF"), mons(lab))
-    want = (g.px, g.py, g.hp, g.turns, g.dead, g.gold, g.atk, g.dfn, g.mons)
+           gold, lab.z("ATK"), lab.z("DEF"), bcd(lab.z("HPMAX")), mons(lab))
+    want = (g.px, g.py, g.hp, g.turns, g.dead, g.gold, g.atk, g.dfn, g.hpmax, g.mons)
     return got == want, got, want
 
 
@@ -149,10 +161,10 @@ def new_level(lab, g=None):
         if lab.z("RST") == 1:
             break
         lab.frame()
-    lev = gen.Level(lab.z("LSEED") | lab.z("LSEED", 1) << 8, lab.z("DEPTH"))
+    lev = gen.Level(level_seed(lab), lab.z("DEPTH"))
     if g is None:
         return lev, rules.Game(lev)
-    return lev, rules.Game(lev, g.hp, g.hpmax, g.turns, atk=g.atk, dfn=g.dfn, gold=g.gold)
+    return lev, rules.Game(lev).carry(g)
 
 
 def play(r, turns):
@@ -172,8 +184,13 @@ def play(r, turns):
             lev, g = new_level(lab)
             levels += 1
             continue
-        stairs = next((x, y) for y in range(gen.H) for x in range(gen.W) if g.tile(x, y) == gen.T_STAIRS)
-        if (g.px, g.py) == stairs and pick.random() < 0.7:
+        if g.got:                                         # (the ending has its own test)
+            lab.press(reset=True)
+            lev, g = new_level(lab)
+            levels += 1
+            continue
+        stairs = lev.stairs                               # (on the last level, the treasure)
+        if (g.px, g.py) == stairs and g.tile(*stairs) == gen.T_STAIRS and pick.random() < 0.7:
             lab.press(fire=True)
             lev, g = new_level(lab, g)
             levels += 1
@@ -183,8 +200,8 @@ def play(r, turns):
         roll = pick.random()
         before = sum(1 for m in g.mons if m)
         things_before = sum(1 for y in range(gen.H) for x in range(gen.W) if g.tile(x, y) >= gen.T_GOLD)
-        if roll < 0.1 and (g.px, g.py) != stairs:          # (fire on the stairs goes down)
-            g.wait()
+        if roll < 0.1 and g.tile(g.px, g.py) != gen.T_STAIRS:   # (fire on the stairs goes down)
+            g.fire()
             lab.press(fire=True)
         else:
             seen = [(m[0], m[1]) for m in g.mons if m and m[4] & rules.SHOWN]
@@ -247,7 +264,7 @@ def death(r):
     lev, g = new_level(lab)
     n = next(i for i, m in enumerate(lev.monsters) if m)
     x, y = lev.monsters[n][:2]
-    ram, sym = lab.m.e3ram[RAM_MAP], lab.sym
+    ram, sym = level_ram(lab), lab.sym
     spot = next((x + dx, y + dy) for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
                 if g.tile(x + dx, y + dy) == gen.T_FLOOR)
     lab.m.ram[sym["PX"] & 0x7F], lab.m.ram[sym["PY"] & 0x7F] = spot
@@ -280,7 +297,7 @@ def gear(r):
     lab.frames(40)
     lab.press(fire=True)
     lev, g = new_level(lab)
-    ram = lab.m.e3ram[RAM_MAP]
+    ram = level_ram(lab)
     for t, name, msg in ((gen.T_SWORD, "a sword", "A SWORD: ATTACK UP TO 4."),
                          (gen.T_ARMOUR, "armour", "ARMOUR: DEFENCE UP TO 2.")):
         px, py = lab.z("PX"), lab.z("PY")
@@ -318,6 +335,126 @@ def gear(r):
     lab.finish(r)
 
 
+def put(lab, g, x, y):
+    """The player to column x, row y, in the cartridge and the model."""
+    lab.m.ram[lab.sym["PX"] & 0x7F], lab.m.ram[lab.sym["PY"] & 0x7F] = x, y
+    g.px, g.py = x, y
+
+
+def ending(r):
+    """The way to the end: down the stairs to level 9 (the dragon asleep on
+    level 8's), the treasure, then up through every level as it was left
+    (once down again and back), and out of level 1: the win screen."""
+    lab = Lab(str(ROM), str(SYM))
+    m, sym = lab.m, lab.sym
+    call, gstep, longest, open_ = sym["FarCall"], sym["GSTEP"] & 0x7F, [0], []
+    step = m.step
+
+    def profiled():                                       # Load: FarCall 0 at GEN_LOAD
+        if m.pc == call and m.x == 0 and m.ram[gstep] == sym["GEN_LOAD"]:
+            open_.append((m.clk, m.sp))
+        step()
+        while open_ and m.sp > open_[-1][1]:
+            longest[0] = max(longest[0], m.clk - open_.pop()[0])
+
+    m.step = profiled
+    lab.frames(40)
+    lab.press(fire=True)
+    lev, g = new_level(lab)
+    t0 = lab.z("TURNS")
+    g.fire()
+    lab.press(fire=True)                                  # on the stairs up, no treasure
+    idle(lab)
+    msg = screen(lab)[0].rstrip()
+    r.append((lab.z("DEPTH") == 1 and same(lab, g)[0] and lab.z("TURNS") == t0 + 1 and msg == "THE TREASURE IS BELOW.",
+              f"fire on the stairs up without the treasure: a wait, and {msg!r}"))
+    games, kept = {1: g}, {}
+    while lab.z("DEPTH") < mkdata.LAST_DEPTH:
+        put(lab, g, *lev.stairs)
+        assert g.fire() == "down"
+        kept[lab.z("DEPTH")] = bytes(level_ram(lab)[:32 * 12])
+        lab.press(fire=True)
+        lev, g = new_level(lab, g)
+        games[lab.z("DEPTH")] = g
+    dragon = [m for m in games[mkdata.DRAGON_DEPTH].lev.monsters if m and m[2] == mkdata.DRAGON]
+    r.append((len(dragon) == 1 and tuple(dragon[0][:2]) == games[mkdata.DRAGON_DEPTH].lev.stairs,
+              f"level {mkdata.DRAGON_DEPTH}: the dragon asleep on the stairs down"))
+    # the treasure: step onto it from beside it
+    tx, ty = lev.stairs
+    beside = [(dx, dy) for dx, dy in STICK if g.tile(tx - dx, ty - dy) == gen.T_FLOOR]
+    free = [(dx, dy) for dx, dy in beside if g.monster_at(tx - dx, ty - dy) is None]
+    if not free:                                          # a monster in the way: gone
+        n = g.monster_at(tx - beside[0][0], ty - beside[0][1])
+        g.mons[n] = None
+        level_ram(lab)[32 * mkdata.FIELDS.index("F_Y") + mkdata.MON_COL + n] = 0xFF
+        free = beside[:1]
+    d = free[0]
+    put(lab, g, tx - d[0], ty - d[1])
+    g.step(*d)
+    lab.press(STICK[d])
+    idle(lab)
+    ok, got, want = same(lab, g)
+    r.append((ok and lab.z("GOT") == 1 and screen(lab)[0].rstrip() == "THE TREASURE! CLIMB OUT!",
+              f"level 9: the treasure taken, {got[5]} gold, the message {screen(lab)[0].rstrip()!r}"))
+    # up, level by level, each as it was left; at level 5, down once and back
+    wrong, screens, again = [], 0, False
+    while True:
+        here = lab.z("DEPTH")
+        put(lab, g, *g.lev.start)
+        way = g.fire()
+        if way == "out":
+            break
+        if here == 4 and not again:                      # down again from 4, to 5's stairs up
+            put(lab, g, *g.lev.stairs)
+            way, again = g.fire(), True
+        kept[here] = bytes(level_ram(lab)[:32 * 12])
+        lab.press(fire=True)
+        for _ in range(120):
+            if lab.z("RST") == 1:
+                break
+            lab.frame()
+        there = here + (1 if way == "down" else -1)
+        g = games[there].carry(g, new=False)
+        rooms = [tuple(lab.z(t, i) for t in ("RoomX0", "RoomY0", "RoomX1", "RoomY1")) for i in range(6)]
+        idle(lab)
+        ok, got, want = same(lab, g)
+        now = level_ram(lab)[:32 * 12]                   # (as seen, the stairs' room may be more)
+        unchanged = all((now[i] ^ kept[there][i]) & (0x7F if i % 32 < gen.W and i < 32 * gen.H else 0xFF) == 0
+                        for i in range(32 * 12))
+        lines = screen(lab)
+        shown = lines[1:12] == want_level(lab, g)
+        screens += shown
+        msg = lines[0].rstrip()
+        if not (ok and unchanged and rooms == g.lev.rooms and lab.z("DEPTH") == there and shown
+                and msg == ("YOU CLIMB THE STAIRS." if way == "up" else "YOU GO DOWN THE STAIRS.")):
+            wrong.append((here, way, there, ok, unchanged, rooms == g.lev.rooms, shown, msg))
+            if not shown:
+                for a, b in zip(lines[1:12], want_level(lab, g)):
+                    print(f"  |{a}|  |{b}|")
+    r.append((not wrong and again, f"up from 9 to 1 (and down once): each level as it was left, the rooms, "
+              f"the player on the stairs the way they came, {screens} screens as remembered"
+              + (f"; NOT {wrong[:3]}" if wrong else "")))
+    table = sym["GenTicks"]
+    ask = lab.rom[3 * 0x800 + (table - 0xF000) + sym["GEN_LOAD"]]
+    r.append((0 < longest[0] and longest[0] / 64 + 2 <= ask,
+              f"entering a level again (Load): {longest[0] / 64:.1f} ticks at most, asks for {ask}"))
+    lab.press(fire=True)                                  # out of level 1
+    lab.frames(20)
+    lab.press(fire=True)                                  # too soon: nothing
+    early = lab.z("RST") == 3
+    lab.frames(90)
+    scr = screen(lab)
+    want = [mkdata.expand(t, values={**{c: " " for c in mkdata.PLACE}, **dict(zip("efgh", f"{g.gold:04d}"))})
+            for t in mkdata.WIN]
+    r.append((lab.z("RST") == 3 and scr[0].rstrip() == "YOU ESCAPE! PRESS FIRE." and scr[1:12] == want,
+              "out: the win screen\n" + "\n".join(f"        |{l}|" for l in scr)))
+    lab.press(fire=True)
+    lab.frames(60)
+    r.append((early and lab.z("RST") == 1 and lab.z("DEPTH") == 1 and lab.z("GOT") == 0 and lab.z("GOLD") == 0
+              and lab.z("GOLD", 1) == 0, "fire at once does nothing; a second later a new game, the treasure gone"))
+    lab.finish(r)
+
+
 def compose_worst(r):
     """Compose's worst case, against COMPOSE_TICKS: a half line of things out
     of sight, the player on it, and all six monsters on it, shown."""
@@ -327,7 +464,7 @@ def compose_worst(r):
     new_level(lab)
     idle(lab)
     m, sym = lab.m, lab.sym
-    ram, y = m.e3ram[RAM_MAP], 2
+    ram, y = level_ram(lab), 2
     for x in range(gen.W):
         ram[32 * y + x] = 0x80 | gen.T_GOLD
     for n in range(gen.NMON):
@@ -339,7 +476,7 @@ def compose_worst(r):
     step = m.step
 
     def profiled():
-        if m.pc == entry and m.e3slice == 3:
+        if m.pc == entry and m.e3slice == 6:
             open_.append((m.clk, m.sp))
         step()
         while open_ and m.sp > open_[-1][1]:
@@ -352,33 +489,50 @@ def compose_worst(r):
     r.append((0 < need and need + 2 <= ask, f"Compose at worst: {need:.1f} ticks, asks for {ask}"))
 
 
-def hard(r):
-    """The left difficulty at A: one more damage, the model says the same."""
-    for left_a in (False, True):
+def difficulty(r):
+    """MONSTERS (the left switch) and HEALING (the right): each setting
+    SWITCH, NORMAL or HARD/SLOW against the switch at A or B. Monsters:
+    four waits beside an awake one, the HP the model's with one more damage
+    or not. Healing: HP 5, sixteen waits in the start's room (no monster
+    there), 2 HP back, or 1 if slow."""
+    def waits(lab, g, n, **sw):
+        for _ in range(n):
+            g.wait()
+            lab.run.frame(fire=True, **sw)
+            for _ in range(35):
+                lab.run.frame(**sw)
+
+    def start(opt, value):
         lab = Lab(str(ROM), str(SYM))
+        lab.m.ram[lab.sym[opt] & 0x7F] = value
         lab.frames(40)
         lab.press(fire=True)
-        lev, g = new_level(lab)
-        g.hard = left_a
+        return lab, new_level(lab)
+
+    for opt, switch, hard in ((0, False, False), (0, True, True), (1, True, False), (2, False, True)):
+        lab, (lev, g) = start("OPT_MON", opt)
+        g.hard = hard
         n = next(i for i, m in enumerate(lev.monsters) if m)
         x, y = lev.monsters[n][:2]
         spot = next((x + dx, y + dy) for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
                     if g.tile(x + dx, y + dy) == gen.T_FLOOR)
-        sym = lab.sym
-        lab.m.ram[sym["PX"] & 0x7F], lab.m.ram[sym["PY"] & 0x7F] = spot
-        g.px, g.py = spot
+        put(lab, g, *spot)
         g.mons[n][4] = rules.AWAKE
-        lab.m.e3ram[RAM_MAP][32 * 4 + mkdata.MON_COL + n] = rules.AWAKE
-        for _ in range(4):
-            g.wait()
-            lab.run.frame(fire=True, left_a=left_a)
-            for _ in range(5):
-                lab.run.frame(left_a=left_a)
-            for _ in range(30):
-                lab.run.frame(left_a=left_a)
+        level_ram(lab)[32 * 4 + mkdata.MON_COL + n] = rules.AWAKE
+        waits(lab, g, 4, left_a=switch)
         ok, got, want = same(lab, g)
-        r.append((ok, f"left difficulty {'A' if left_a else 'B'}: four waits beside a {mkdata.MONSTERS[g.mons[n][2]][0]}, "
-                  f"HP {got[2]}, the model's {want[2]}"))
+        r.append((ok, f"MONSTERS {('SWITCH', 'NORMAL', 'HARD')[opt]}, left switch {'A' if switch else 'B'}: "
+                  f"four waits beside a {mkdata.MONSTERS[g.mons[n][2]][0]}, HP {got[2]}, the model's {want[2]}"
+                  f" ({'one harder' if hard else 'not harder'})"))
+    for opt, switch, slow in ((0, False, False), (0, True, True), (1, True, False), (2, False, True)):
+        lab, (lev, g) = start("OPT_HEAL", opt)
+        g.slow = slow
+        lab.m.ram[lab.sym["HP"] & 0x7F] = 0x05
+        g.hp = 5
+        waits(lab, g, 16, right_a=switch)
+        ok, got, want = same(lab, g)
+        r.append((ok and got[2] == (6 if slow else 7), f"HEALING {('SWITCH', 'NORMAL', 'SLOW')[opt]}, right switch "
+                  f"{'A' if switch else 'B'}: HP 5 and 16 waits, HP {got[2]}, the model's {want[2]}"))
 
 
 def main():
@@ -386,9 +540,10 @@ def main():
     r = []
     play(r, turns)
     death(r)
+    ending(r)
     gear(r)
     compose_worst(r)
-    hard(r)
+    difficulty(r)
     report(r)
 
 

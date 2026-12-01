@@ -29,9 +29,14 @@ tdy     = lbuf+11
 TurnUnit
         ldx MTURN
         bne .mon
-        inc TURNS               ; every 8th turn, 1 HP back
-        lda TURNS
-        and #7
+        inc TURNS               ; every 8th turn, 1 HP back (16th: slow)
+        ldx #OPT_HEAL
+        lda #$80                ; (the right difficulty switch)
+        jsr Hard
+        lda #7
+        bcc .hm
+        lda #15
+.hm     and TURNS
         bne .nh
         lda HP
         cmp HPMAX
@@ -126,7 +131,24 @@ PlayerHits
         sta rt1
         lda #MSG_HIT
         jmp Say
-.kill   lda #$FF                ; killed: gone from the table and the screen
+.kill   ldx mk                  ; killed: the most HP grows by the kind's
+        lda MonGain,x           ; gain, and HP with it (99 at most)
+        pha
+        sed
+        clc
+        adc HPMAX
+        bcc .m
+        lda #$99
+.m      sta HPMAX
+        pla
+        clc
+        adc HP
+        bcc .h
+        lda #$99
+.h      sta HP
+        cld
+        jsr TMarkStatus
+        lda #$FF                ; and it is gone from the table and the screen
         ldx mc
         ldy #F_Y
         jsr MapPut
@@ -155,9 +177,9 @@ Damage  sta rt0
 .x      rts
 
 ; ---------------------------------------------------------------- the player's tile
-; Arrive: what is on the player's tile: gold, a potion, a sword or armour is
-; taken (the tile becomes floor), and the stairs say so. A wait arrives
-; too, on floor: nothing.
+; Arrive: what is on the player's tile: gold, a potion, a sword, armour or
+; the treasure is taken (the tile becomes floor), and stairs say what they
+; are for. A wait arrives too, on floor: nothing.
         SUBROUTINE
 Arrive  ldx PX
         ldy PY
@@ -165,9 +187,13 @@ Arrive  ldx PX
         sta rt0
         and #$0F
         cmp #T_STAIRS
-        beq .stairs
+        beq .down
+        cmp #T_UP
+        beq .up
+        bcc .x                  ; floor, a door, a corridor
+        cmp #T_TREASURE
+        beq .trs
         cmp #T_GOLD
-        bcc .x
         bne .ng
         sed                     ; 10 gold pieces, in BCD
         lda GOLD                ; (carry set: + 9 + 1)
@@ -179,6 +205,16 @@ Arrive  ldx PX
         cld
         lda #MSG_GOLD
         bne .take
+.trs    lda #1                  ; the treasure: worth TREASURE gold, and
+        sta GOT                 ; now the way is up
+        sed
+        lda GOLD+1
+        clc
+        adc #>TREASURE
+        sta GOLD+1
+        cld
+        lda #MSG_TREASURE
+        bne .take
 .ng     cmp #T_POTION
         bne .gear
         lda HPMAX
@@ -188,10 +224,10 @@ Arrive  ldx PX
 .gear   ldx #ATK                ; a sword: attack + 1; armour: defence
         ldy #MSG_SWORD
         cmp #T_SWORD
-        beq .up
+        beq .more
         inx
         ldy #MSG_ARMOUR
-.up     lda 0,x
+.more   lda 0,x
         cmp #GEAR_MAX
         bcs .most
         inc 0,x
@@ -206,8 +242,17 @@ Arrive  ldx PX
         ldx PX
         ldy PY
         jmp MapPut
-.stairs lda #MSG_STAIRS
-        jmp TSetMsg
+.down   lda #MSG_STAIRS
+        bne .say
+.up     lda #MSG_BELOW          ; the stairs up: not without the treasure;
+        ldx GOT                 ; with it, up, or out from level 1
+        beq .say
+        lda #MSG_UPSTAIRS
+        ldx DEPTH
+        dex
+        bne .say
+        lda #MSG_OUT
+.say    jmp TSetMsg
 .x      rts
 
 ; ---------------------------------------------------------------- a monster's turn
@@ -366,15 +411,15 @@ Try     lda mx
 
 ; MonHits: monster kind mk attacks the player.
         SUBROUTINE
-MonHits ldx mk
+MonHits ldx #OPT_MON            ; hard: 1 more
+        lda #$40                ; (the left difficulty switch)
+        jsr Hard
+        ldx mk
         lda MonAtk,x
+        adc #0
         sec
         sbc DEF
-        bit SWCHB               ; the left difficulty switch at A: harder
-        bvc .easy
-        clc
-        adc #1
-.easy   jsr Damage
+        jsr Damage
         sta rt0
         sed
         lda HP
@@ -444,6 +489,16 @@ Visible stx rt0
         rts
 .x
 .yes    sec
+        rts
+
+; Hard: carry set if the setting at X says hard (2), or says as the
+; switch (0) and the difficulty switch, bit A of SWCHB, is at A.
+Hard    ldy 0,x
+        beq .sw
+        cpy #2
+        rts
+.sw     and SWCHB
+        cmp #1
         rts
 
 ; Abs: A = |A|. Sign: A = -1, 0 or 1.

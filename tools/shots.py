@@ -6,7 +6,9 @@ on every frame (the kit's scanlines), so one frame is what the eye sees.
     python3 tools/shots.py            writes docs/img/*.png
 
 Every level is made at random, from the frame the player went down on, so
-the route can't be planned in advance. The game is played first in the
+the route can't be planned in advance. Two games: one played to the end
+(down to the dragon and the treasure, and back up and out), and one that
+goes down until it dies, for the tombstone. The game is played first in the
 kit's 6507 (kit/tools/labtest.py), where the level and the monsters can be
 read from cartridge RAM: each walk is planned from the tiles there, a step
 at a time, with the cartridge's movement rules (eight ways, passable tiles
@@ -58,6 +60,7 @@ class Play:
         self.held = {}             # frame: buttons held
         self.taps = []             # the checker's --tap list
         self.shots = {}            # name: frame
+        self.chance = True         # take the fight, gear and dragon shots when they come
         self.screens = {}          # frame: the 6507's 13 lines
 
     def snapshot(self):
@@ -86,14 +89,19 @@ class Play:
             raise Fail("dead")
         msg = self.z("MSG")
         sym = self.lab.sym
-        ram = self.lab.m.e3ram[1]
+        ram = self.lab.m.e3ram[self.z("DEPTH")]
         seen = [n for n in range(gen.NMON) if ram[32 + mkdata.MON_COL + n] != 0xFF
                 and ram[32 * 4 + mkdata.MON_COL + n] & mkdata.SHOWN]
+        if not self.chance:
+            return
         if "fight" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) and seen \
                 and self.hp() >= 6 and self.z("DEPTH") >= 2:
             self.shot("fight")
         if "gear" not in self.shots and msg in (sym["MSG_SWORD"], sym["MSG_ARMOUR"]) and self.z("DEPTH") >= 2:
             self.shot("gear")
+        if "dragon" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
+                and self.z("MNAME") == mkdata.DRAGON and self.z("DEPTH") == mkdata.DRAGON_DEPTH:
+            self.shot("dragon")
 
     def shot(self, name):
         f = self.lab.n - GAP + SETTLE
@@ -114,11 +122,11 @@ class Play:
         self.run_to(self.lab.n + frames)
 
     def tiles(self):
-        ram = self.lab.m.e3ram[1]
+        ram = self.lab.m.e3ram[self.z("DEPTH")]
         return [[ram[32 * y + x] & 0x0F for x in range(gen.W)] for y in range(gen.H)]
 
     def monsters(self):
-        ram = self.lab.m.e3ram[1]
+        ram = self.lab.m.e3ram[self.z("DEPTH")]
         return [(ram[mkdata.MON_COL + n], ram[32 + mkdata.MON_COL + n]) for n in range(gen.NMON)
                 if ram[32 + mkdata.MON_COL + n] != 0xFF]
 
@@ -180,6 +188,57 @@ class Play:
                 pass
         raise SystemExit(f"no way through after {tries} tries, depth {self.z('DEPTH')}")
 
+    def hpmax(self):
+        v = self.z("HPMAX")
+        return (v >> 4) * 10 + (v & 15)
+
+    def seen(self):
+        """The monsters the player sees."""
+        ram = self.lab.m.e3ram[self.z("DEPTH")]
+        return [(ram[mkdata.MON_COL + n], ram[32 + mkdata.MON_COL + n]) for n in range(gen.NMON)
+                if ram[32 + mkdata.MON_COL + n] != 0xFF and ram[32 * 4 + mkdata.MON_COL + n] & mkdata.SHOWN]
+
+    def fight(self):
+        """Every monster in sight, nearest first."""
+        for _ in range(60):
+            them = self.seen()
+            if not them:
+                return
+            here = (self.z("PX"), self.z("PY"))
+            self.walk(min(them, key=lambda m: max(abs(m[0] - here[0]), abs(m[1] - here[1]))))
+
+    def rest(self, most):
+        """Wait (fire) until HP is at `most` or a monster comes; never on
+        stairs, where fire is not a wait."""
+        t = self.tiles()[self.z("PY")][self.z("PX")]
+        if t == gen.T_STAIRS or (t == gen.T_UP and self.z("GOT")):
+            return
+        for _ in range(400):
+            if self.hp() >= most or self.seen():
+                return
+            self.press("F")
+
+    def ready(self):
+        """On a level: what is in sight fought, any gear taken, and some HP back."""
+        self.fight()
+        for t in (gen.T_SWORD, gen.T_ARMOUR):
+            thing = self.nearest(t)
+            if thing:
+                self.walk(thing)
+                self.fight()
+        if self.hp() < self.hpmax() * 0.6 and self.nearest(gen.T_POTION):
+            self.walk(self.nearest(gen.T_POTION))
+        self.rest(self.hpmax() * 0.6)
+
+    def to(self, where):
+        """Walk there, fighting what comes."""
+        for _ in range(20):
+            self.fight()
+            self.walk(where)
+            if (self.z("PX"), self.z("PY")) == where:
+                return
+        raise Fail("never got there")
+
     def down(self, shot=None):
         """Down the stairs, and on to the next stairs, taking any gear."""
         def play():
@@ -188,16 +247,18 @@ class Play:
             if shot:
                 self.run_to(self.lab.n + GAP)
                 self.shot(shot)
-            for t in (gen.T_SWORD, gen.T_ARMOUR):
-                thing = self.nearest(t)
-                if thing:
-                    self.walk(thing)
-            self.walk(self.find(gen.T_STAIRS)[0])
+            self.ready()
+            self.to(self.find(gen.T_STAIRS)[0])
         self.stretch(play)
 
+    def record(self, col):
+        """A place from the level's record: REC_DOWN or REC_UP."""
+        ram = self.lab.m.e3ram[self.z("DEPTH")]
+        return ram[32 * mkdata.REC_ROW + col], ram[32 * mkdata.REC_ROW + col + 1]
 
-def main():
-    p = Play()
+
+def to_end(p):
+    """The first game: to the end. Its shots, and the frame it ends on."""
     p.shots["title"] = 40
     p.screens[40] = None
     p.run_to(60)
@@ -210,7 +271,8 @@ def main():
         if gold:
             p.walk(gold)
             p.shot("gold")
-        p.walk(p.find(gen.T_STAIRS)[0])
+        p.ready()
+        p.to(p.find(gen.T_STAIRS)[0])
         p.shot("stairs")
     p.stretch(first)
     p.down("down")                             # to depth 2
@@ -220,24 +282,54 @@ def main():
     for _ in range(3):                         # to depth 7's stairs
         p.down()
 
-    def deep():                                # depth 8, the first red one
+    def dragon():                              # depth 8, the first red one: the dragon
         p.press("F")
         p.settle()
-        thing = p.nearest(gen.T_POTION) or p.nearest(gen.T_GOLD)
-        if thing:
-            p.walk(thing)
         p.shot("deep")
-    p.stretch(deep)
-    for _ in range(400):                       # then fight till the end
+        p.ready()
+        p.rest(p.hpmax())                      # all the HP there is, then the dragon
+        stairs = p.record(mkdata.REC_DOWN)
+        p.to(stairs)
+    p.stretch(dragon)
+
+    def vault():                               # depth 9: the treasure
+        p.press("F")
+        p.settle()
+        p.ready()
+        p.to(p.record(mkdata.REC_DOWN))
+        p.shot("treasure")
+    p.stretch(vault)
+    for _ in range(mkdata.LAST_DEPTH - 1):     # up, level by level
+        def climb():
+            p.to(p.record(mkdata.REC_UP))
+            p.press("F")
+            p.settle()
+        p.stretch(climb)
+    p.to(p.record(mkdata.REC_UP))              # and out
+    p.press("F")
+    assert p.z("RST") == 3, "the player did not get out"
+    p.run_to(p.lab.n + 100)
+    p.shot("win")
+    for name in ("start", "gold", "stairs", "down", "fight", "gear", "amber", "deep", "dragon", "treasure", "win"):
+        assert name in p.shots, f"no {name} shot"
+
+
+def to_death(p):
+    """The second game: down, fighting, till it dies. The tombstone."""
+    p.chance = False
+    p.run_to(60)
+    p.press("F")
+    p.settle()
+    for _ in range(400):
         if p.z("RST") == 2:
             break
-        here = (p.z("PX"), p.z("PY"))
-        them = p.monsters()
         try:
+            here = (p.z("PX"), p.z("PY"))
+            them = p.monsters()
             if them:
                 p.walk(min(them, key=lambda m: max(abs(m[0] - here[0]), abs(m[1] - here[1]))))
             else:
-                p.walk(p.find(gen.T_STAIRS)[0])
+                p.walk(p.record(mkdata.REC_DOWN))
                 p.press("F")
                 p.settle()
         except Fail:
@@ -245,20 +337,19 @@ def main():
     assert p.z("RST") == 2, "the player would not die"
     p.run_to(p.lab.n + 100)
     p.shot("tomb")
-    p.run_to(p.lab.n + GAP)
-    for name in ("start", "gold", "stairs", "down", "fight", "gear", "amber", "deep", "tomb"):
-        assert name in p.shots, f"no {name} shot"
+
+
+def pictures(p):
+    """The checker plays the same presses and takes the pictures; they must
+    read as the 6507's screens did. True if they all do."""
     end = max(p.shots.values()) + 5
     p.run_to(end)
-
-    # the 6507's screens at the shot frames: play again to read them
-    q = Lab(str(ROM), str(SYM))
+    q = Lab(str(ROM), str(SYM))                # the 6507's screens at the shot frames
     for f in range(end):
         if f in p.screens:
             p.screens[f] = [q.text(6 * n, G).replace("\\", "|") for n in range(13)]
         b = p.held.get(f, "")
         q.frame(stick="".join(c for c in b if c in "UDLR"), fire="F" in b)
-
     frames = sorted(set(p.shots.values()))
     args = ["node", str(CHECK), str(ROM), "--cart", "3E", "--frames", str(end),
             "--shots", ",".join(map(str, frames))]
@@ -281,6 +372,16 @@ def main():
         print(f"{name}: frame {n}")
         for line in seen:
             print(f"    |{line}|")
+    return same
+
+
+def main():
+    p = Play()
+    to_end(p)
+    same = pictures(p)
+    q = Play()
+    to_death(q)
+    same = pictures(q) and same
 
     # the options page, the phosphor set to amber
     args = ["node", str(CHECK), str(ROM), "--cart", "3E", "--frames", "260", "--shots", "250",

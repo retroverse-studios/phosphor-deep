@@ -14,10 +14,14 @@ leaving at least one free column at the cell's right edge, so neighbouring
 rooms never touch. Corridors join each room to the one on its right, and
 1-3 columns (at random) join their top room to the one below, so every
 room can be reached. The player starts in a random room, and the stairs
-are in a room of the other row of cells. Then gold, a potion, a sword
-and armour, each perhaps. Last, each room but the start's
+are in a room of the other row of cells (on the last level, the treasure
+is there instead, and there are no stairs down). Then gold, a potion, a
+sword and armour, each perhaps. Last, each room but the start's
 may get a monster, of a kind the depth allows (mkdata.MONSTERS); monster n is
-always room n's, so there are six places for them.
+always room n's, so there are six places for them. On the dragon's level the
+stairs' room's monster is the dragon, asleep on the stairs, with no random
+numbers drawn for it. The stairs up (where the player starts) are put in
+after everything else.
 
 The random numbers are a 16-bit xorshift (7, 9, 8), as six 6502
 instructions; rand(n) is (byte * n) >> 8, a number from 0 to n-1.
@@ -31,7 +35,8 @@ import mkdata  # noqa: E402
 
 W, H = 24, 11
 NMON = 6
-T_ROCK, T_FLOOR, T_CORR, T_HWALL, T_VWALL, T_DOOR, T_STAIRS, T_GOLD, T_POTION, T_SWORD, T_ARMOUR = range(11)
+(T_ROCK, T_FLOOR, T_CORR, T_HWALL, T_VWALL, T_DOOR, T_STAIRS, T_UP, T_GOLD, T_POTION, T_SWORD, T_ARMOUR,
+ T_TREASURE) = range(13)
 NOROOM = 7 << 4
 
 MONSTERS, MON_CHANCE, MON_FIRST, MON_KINDS = mkdata.MONSTERS, mkdata.MON_CHANCE, mkdata.MON_FIRST, mkdata.MON_KINDS
@@ -87,8 +92,8 @@ class Level:
             if self.down >> c & 1:
                 self.downward(c)
         # stairs, the start, gold, a potion, a sword and armour
-        sx, sy = self.spot(self.stairs_room)
-        self.put(sx, sy, T_STAIRS, self.stairs_room)
+        sx, sy = self.stairs = self.spot(self.stairs_room)
+        self.put(sx, sy, T_TREASURE if depth == mkdata.LAST_DEPTH else T_STAIRS, self.stairs_room)
         self.start = self.spot(self.start_room)
         for t, n in ((T_GOLD, 6), (T_GOLD, 6), (T_POTION, 8), (T_SWORD, 12), (T_ARMOUR, 12)):
             room = r.rand(n)
@@ -99,11 +104,18 @@ class Level:
         # monsters: [x, y, kind, HP, flags], or None
         self.monsters = [None] * NMON
         for n in range(NMON):
-            if n == self.start_room or r.rand(8) >= MON_CHANCE[depth]:
+            if n == self.start_room:
+                continue
+            if depth == mkdata.DRAGON_DEPTH and n == self.stairs_room:
+                self.monsters[n] = [sx, sy, mkdata.DRAGON, MONSTERS[mkdata.DRAGON][2], 0]
+                continue
+            if r.rand(8) >= MON_CHANCE[depth]:
                 continue
             kind = MON_FIRST[depth] + r.rand(MON_KINDS[depth])
             x, y = self.spot(n)
             self.monsters[n] = [x, y, kind, MONSTERS[kind][2], 0]
+        self.put(*self.start, T_UP, self.start_room)
+        self.depth = depth
 
     def put(self, x, y, t, room=7):
         self.tiles[y][x] = t | room << 4
@@ -186,7 +198,8 @@ class Level:
         for y in range(H):
             for x in range(W):
                 t = self.tiles[y][x] & 15
-                if t in (T_FLOOR, T_CORR, T_DOOR, T_STAIRS, T_GOLD, T_POTION, T_SWORD, T_ARMOUR) and (x, y) not in reach:
+                if t in (T_FLOOR, T_CORR, T_DOOR, T_STAIRS, T_UP, T_GOLD, T_POTION, T_SWORD, T_ARMOUR,
+                         T_TREASURE) and (x, y) not in reach:
                     bad.append(f"({x},{y}) can't be reached")
         for n, (x0, y0, x1, y1) in enumerate(self.rooms):
             for y in range(y0, y1 + 1):
@@ -202,14 +215,22 @@ class Level:
                         bad.append(f"room {n} has a door in a corner")
         if self.start_room // 3 == self.stairs_room // 3:
             bad.append("the stairs are in the start's row of cells")
-        stairs = [(x, y) for y in range(H) for x in range(W) if self.tiles[y][x] & 15 == T_STAIRS]
+        down = T_TREASURE if self.depth == mkdata.LAST_DEPTH else T_STAIRS
+        stairs = [(x, y) for y in range(H) for x in range(W) if self.tiles[y][x] & 15 == down]
         if len(stairs) != 1:
-            bad.append(f"{len(stairs)} stairs")
-        if self.tiles[self.start[1]][self.start[0]] & 15 != T_FLOOR:
-            bad.append("the start is not on floor")
+            bad.append(f"{len(stairs)} stairs down (or treasure)")
+        if self.depth == mkdata.LAST_DEPTH and any(t & 15 == T_STAIRS for row in self.tiles for t in row):
+            bad.append("stairs down on the last level")
+        if self.tiles[self.start[1]][self.start[0]] & 15 != T_UP:
+            bad.append("the start is not the stairs up")
         for n, m in enumerate(self.monsters):
             if m and (self.tiles[m[1]][m[0]] >> 4 & 7 != n or (m[0], m[1]) not in reach):
                 bad.append(f"monster {n} is not in its room")
+        dragons = [m for m in self.monsters if m and m[2] == mkdata.DRAGON]
+        if self.depth == mkdata.DRAGON_DEPTH and (len(dragons) != 1 or tuple(dragons[0][:2]) != self.stairs):
+            bad.append("the dragon is not on the stairs")
+        if self.depth != mkdata.DRAGON_DEPTH and dragons:
+            bad.append("a dragon off its level")
         return bad
 
 

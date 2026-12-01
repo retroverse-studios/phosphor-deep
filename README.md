@@ -6,7 +6,7 @@
 
 A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the screen turns from green to amber to red as you go deeper.
 
-**Status, 2026-12-01: prototype 6 (M5).** Swords `)` and armour `[` to find: each adds 1 to attack or defence, up to 9, and the status line shows both. Gold, potions and gear show only while you are in their room. Under that, prototype 5's monsters and combat (rats, kobolds, snakes, orcs and zombies that wake when they see you, chase you and hit back, and a tombstone at 0 HP), a new random level on every floor, lit rooms, messages and an options page. Still to come (M6): the dragon on level 8, the treasure under it and the climb back out, and the difficulty switches on the options page.
+**Status, 2026-12-01: prototype 7 (M6).** The game can be won. The dragon sleeps on the stairs down of level 8; below it, on level 9, is the treasure. Take it and climb back up through every level as you left it, to the stairs up `<` where you came in, and out of level 1 for the win screen. Each kill makes you tougher (more maximum HP, more for tougher monsters). The options page has MONSTERS and HEALING settings that stand in for the console's difficulty switches. Under that: swords and armour, things seen only in their room, monsters and combat, a new random level on every floor, lit rooms, messages and the tombstone. Next (M7): polish and tuning.
 
 ## Build and play
 
@@ -21,11 +21,12 @@ make test       the level, monster and options tests
 | Control | What it does |
 | --- | --- |
 | Stick | Move one square, diagonals too. Held, it repeats. Into a monster: attack it |
-| Fire | Go down the stairs, when standing on `>`; anywhere else, wait a turn. After death, a new game |
+| Fire | Go down the stairs on `>`; up the stairs on `<` once you have the treasure; anywhere else, wait a turn. After death or the win, a new game |
 | RESET | A new game |
 | SELECT | Back to the title |
 | Colour switch at B/W | Pause |
-| Left difficulty at A | Monsters hit 1 harder |
+| Left difficulty at A | Monsters hit 1 harder (or OPTIONS, MONSTERS) |
+| Right difficulty at A | Healing every 16 turns, not 8 (or OPTIONS, HEALING) |
 
 The title's second entry, OPTIONS, sets the display (scanlines or flicker), the sound (on or off), the phosphor (by depth, or always green, amber or white) and how fast a held stick walks (normal, fast, slow). Up and down choose, left and right change, fire goes back. The settings last until the power goes off.
 
@@ -40,13 +41,14 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `src/` | The game: `rooms/deep.inc` is the game itself, `cart_fixed.inc` the routines that reach the level in cartridge RAM |
 | `kit/` | A copy of the lab kit (from `atari-lab-kit`), which gives the 96 by 80 picture, the text, the menu and the frame. Never edit it here |
 | `src/rooms/gen.inc`, `src/rooms/turn.inc` | The level slice: the dungeon generator, and the monsters' turn after each of yours |
+| `src/rooms/text.inc` | The text slice: each line of the screen put together, and the messages, status line, tombstone and win screen |
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
 | `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |
-| `tools/mkdata.py` | The terrain, monsters, message and tombstone templates, status line and font tables |
+| `tools/mkdata.py` | The terrain, monsters (and what each kill is worth), message, tombstone and win-screen templates, status line and font tables |
 | `tools/screen_text.py` | Reads the screen back as text from screenshots |
 | `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
-| `tests/levels.py` | Every seed's level can be walked to the stairs; the cartridge's levels and monsters match the model tile for tile |
-| `tests/monsters.py` | Plays hundreds of turns beside the rules model, comparing after every one; death and the tombstone; gear; the slowest screen line; the difficulty switch |
+| `tests/levels.py` | Every seed's level can be walked to the stairs; the cartridge's levels, monsters and level records match the model tile for tile; the dragon and the treasure where they belong |
+| `tests/monsters.py` | Plays hundreds of turns beside the rules model, comparing after every one; death and the tombstone; the whole ending (down to the treasure, up through every kept level, the win screen); gear; the slowest screen line; both difficulty settings |
 | `tests/options.py` | The options page, and what each setting does in the game, pause included |
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
 | `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |

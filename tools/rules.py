@@ -7,20 +7,28 @@ play both and compare them after every turn.
     python3 tools/rules.py SEED [DEPTH]      play the level at random and print it
 
 A turn: the player moves, attacks (moves into a monster) or waits (fire,
-off the stairs). Bumping a wall is not a turn. Then:
+off the stairs; on the stairs up without the treasure too). Bumping a wall
+is not a turn. Fire on the stairs down, or on the stairs up with the
+treasure, changes level and is not a turn (fire() says which way; the
+caller makes or finds the level and carries the player there, carry()).
+Then:
 
-1. Every 8th turn the player heals 1 HP, up to the most.
+1. Every 8th turn the player heals 1 HP, up to the most (every 16th if
+   healing is slow: the HEALING option, or the right difficulty switch).
 2. The player's attack, if it was one: damage is the player's attack less
    the monster's defence, plus 0-2, at least 1. A monster hit wakes; one at
-   0 HP or under is killed. Otherwise what the player stands on is taken:
-   gold (10 pieces), a potion (HP to the most), a sword (attack + 1) or
-   armour (defence + 1), each up to 9.
+   0 HP or under is killed, and the player's most HP and HP grow by its
+   kind's gain (mkdata.MON_GAIN), to 99 at most. Otherwise what the player stands on is taken:
+   gold (10 pieces), a potion (HP to the most), a sword (attack + 1),
+   armour (defence + 1), each up to 9, or the treasure (1000 gold, and
+   the way is up).
 3. Each monster, 0 to 5. Asleep, it wakes if it can see the player (the
    player can see it): it is next to the player, or in the room the player
    is in. Awake and next to the player, it attacks (not diagonally into or
    out of a doorway), with the same damage rule, plus 1 if the left
-   difficulty switch is at A. Awake and further off, it steps towards the
-   player: diagonally if it can, else across, else up or down. It can't
+   difficulty switch is at A (or the MONSTERS option says HARD). Awake
+   and further off, it steps towards the player: diagonally if it can,
+   else across, else up or down. It can't
    step onto a wall, another monster, or diagonally through a doorway.
    Last, it is shown (SHOWN) if the player can see it now.
 
@@ -44,7 +52,8 @@ def sign(v):
 class Game:
     def __init__(self, lev, hp=12, hpmax=12, turns=0, hard=False, atk=mkdata.P_ATK, dfn=mkdata.P_DEF, gold=0):
         self.lev, self.rng, self.hard = lev, lev.rng, hard
-        self.atk, self.dfn, self.gold = atk, dfn, gold
+        self.atk, self.dfn, self.gold, self.got = atk, dfn, gold, False
+        self.slow = False         # healing every 16th turn, not 8th
         self.tiles = [row[:] for row in lev.tiles]
         self.px, self.py = lev.start
         self.hp, self.hpmax, self.turns = hp, hpmax, turns
@@ -97,10 +106,34 @@ class Game:
         if not self.dead:
             self.turn(None)
 
+    def fire(self):
+        """The button: 'down', 'up' or 'out' (from level 1, which wins), or
+        None for a wait."""
+        t = self.tile(self.px, self.py)
+        if t == gen.T_STAIRS:
+            return "down"
+        if t == gen.T_UP and self.got:
+            return "out" if self.lev.depth == 1 else "up"
+        self.wait()
+        return None
+
+    def carry(self, other, new=True):
+        """The player of `other` (another level) is now on this one: on its
+        start if it is new, else on the stairs the way they came (down:
+        the stairs up; up: the stairs down). A level made before keeps the
+        random numbers going from `other`."""
+        for k in ("hp", "hpmax", "turns", "hard", "slow", "atk", "dfn", "gold", "got"):
+            setattr(self, k, getattr(other, k))
+        if not new:
+            self.rng = other.rng
+            up = other.lev.depth > self.lev.depth
+            self.px, self.py = self.lev.stairs if up else self.lev.start
+        return self
+
     # ------------------------------------------------------------ the turn
     def turn(self, attack):
         self.turns = (self.turns + 1) & 255
-        if self.turns & 7 == 0 and self.hp < self.hpmax:
+        if self.turns & (15 if self.slow else 7) == 0 and self.hp < self.hpmax:
             self.hp += 1
         if attack is not None:
             self.player_hits(attack)
@@ -116,7 +149,10 @@ class Game:
         t = self.tile(x, y)
         if t < gen.T_GOLD:
             return
-        if t == gen.T_GOLD:
+        if t == gen.T_TREASURE:
+            self.gold += 1000
+            self.got = True
+        elif t == gen.T_GOLD:
             self.gold += 10
         elif t == gen.T_POTION:
             self.hp = self.hpmax
@@ -132,6 +168,9 @@ class Game:
         self.name = m[2]
         if m[3] <= 0:
             self.mons[n] = None
+            gain = mkdata.MON_GAIN[m[2]]
+            self.hpmax = min(mkdata.HP_MAX, self.hpmax + gain)
+            self.hp = min(mkdata.HP_MAX, self.hp + gain)
         else:
             m[4] |= AWAKE
 

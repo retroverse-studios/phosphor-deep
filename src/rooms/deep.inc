@@ -26,6 +26,7 @@ DEAD_WAIT       = 60            ; frames before fire starts a new game
 
 FAR_GEN         = 0             ; FarCall's routines
 FAR_TURN        = 1
+TEXT_COMPOSE    = 0             ; the text slice's (FarSlice)
 
 SND_BUMP        = 0
 SND_GOLD        = 2
@@ -34,6 +35,8 @@ SND_HIT         = 10
 SND_KILL        = 12
 SND_HURT        = 15
 SND_DIE         = 18
+SND_UP          = 22
+SND_WIN         = 27
 
 ; ---------------------------------------------------------------- start
         SUBROUTINE
@@ -51,6 +54,7 @@ DeepInit
         sta PAUSED
         sta TURNS
         sta MNAME
+        sta GOT
         lda #P_ATK
         sta ATK
         lda #P_DEF
@@ -60,6 +64,9 @@ DeepInit
 ; NewLevel: make a level and redraw everything. Also the descent.
 ; The frame it starts on is stirred into the random numbers, so the time
 ; the player takes changes the next level.
+; Enter: go into level DEPTH: X the generator's first step (0 to make it,
+; GEN_LOAD for one made before), Y its GI (for GEN_LOAD, 0 coming up the
+; stairs, 1 coming down).
 NewLevel
         lda RNG
         eor frame
@@ -67,20 +74,25 @@ NewLevel
         ora RNG+1
         bne .seed
         inc RNG                 ; never all zero: it would stay zero
-.seed   lda RNG
-        sta LSEED
+.seed   ldx #REC_SEED           ; the seed, in the level's record
+        ldy #REC_ROW
+        lda RNG
+        jsr MapPut
+        inx
+        ldy #REC_ROW
         lda RNG+1
-        sta LSEED+1
+        jsr MapPut
+        ldx #0
+        ldy #0
+Enter   stx GSTEP
+        sty GI
         lda #0
-        sta GSTEP
-        sta GI
         sta RST
         lda #$FF
         sta PROOM
         sta PENDLIGHT
         sta COMPOSED
-        sta MTURN
-        sta ATTN
+        sta MTURN               ; (ATTN is GI while the level is made)
         sta DIRTY
         sta DIRTY+1
         sta DIRTY+2
@@ -157,15 +169,19 @@ DeepWork
         bcc .out
         jsr TakeDirty
         bmi .out
-        jsr Compose
+        sta COMPOSED            ; composed in the text slice (text.inc)
+        ldx #TEXT_COMPOSE
+        lda #SL_TEXT
+        jsr FarSlice
         jmp .units
 .out    rts
 
 ; The ticks each kind of generator unit needs, by GSTEP: the longest
 ; tests/levels.py has seen, + 2 or more. A corridor is 10 tiles at most.
 ; The last is Reveal's, once the level is made (GSTEP = GEN_DONE).
-GEN_DONE = 5
-GenTicks .byte 27, 30, 16, 32, 23, 20
+GEN_LOAD = 6                    ; entering a level made before
+GEN_DONE = 7
+GenTicks .byte 27, 30, 16, 32, 23, 35, 28, 20
 
 ; ---------------------------------------------------------------- input
         SUBROUTINE
@@ -173,9 +189,9 @@ Input   lda btnNew
         and #$01                ; RESET: a new game
         beq .nr
         jmp DeepInit
-.nr     lda RST                 ; dead: after a moment, fire starts again
-        cmp #2
-        bne .live
+.nr     lda RST                 ; dead or won: after a moment, fire starts
+        cmp #2                  ; again
+        bcc .live
         lda REPEAT
         beq .df
         dec REPEAT
@@ -186,6 +202,9 @@ Input   lda btnNew
 .live   lda btnNew
         bpl .nf                 ; fire
         jsr Fire
+        lda RST                 ; down, up or out: nothing more this frame
+        cmp #1                  ; (the stick would clear REPEAT)
+        bne .x
 .nf     lda joy
         and #$F0
         bne .held
@@ -322,8 +341,10 @@ Step    lda MTURN
 Bump    ldx #SND_BUMP
         jmp SoundStart
 
-; Fire: on the stairs, go down to a new level (the depth stops at 9);
-; anywhere else, wait a turn.
+; Fire: on the stairs down, go down: to a new level, or with the treasure
+; to the one made before. On the stairs up with the treasure, climb: to the
+; level above, as it was left, or out of the dungeon from level 1, which
+; wins. Anywhere else (the stairs up too, without the treasure), wait a turn.
         SUBROUTINE
 Fire    lda MTURN
         bpl .x                  ; a turn still going
@@ -333,29 +354,55 @@ Fire    lda MTURN
         and #$0F
         cmp #T_STAIRS
         beq .down
-        lda #$FF
+        cmp #T_UP
+        bne .wait
+        lda GOT
+        bne .up
+.wait   lda #$FF
         sta ATTN
         lda #0
         sta MTURN
-        rts
-.down
-        sed
-        lda DEPTH
-        clc
-        adc #1
-        cld
-        cmp #$10
-        bcc .ok
-        lda #9
-.ok     sta DEPTH
+.x      rts
+.down   inc DEPTH               ; (1-9: BCD is binary)
+        lda GOT
+        bne .again
         jsr NewLevel
         lda #MSG_DOWN
-        sta MSG
         ldx #SND_DOWN
+        bne .went
+.again  ldx #GEN_LOAD           ; the treasure taken: every level below is
+        ldy #1                  ; there already
+        jsr Enter
+        lda #MSG_DOWN
+        ldx #SND_DOWN
+        bne .went
+.up     dec DEPTH
+        beq .win
+        ldx #GEN_LOAD
+        ldy #0
+        jsr Enter
+        lda #MSG_CLIMB
+        ldx #SND_UP
+.went   sta MSG
         jsr SoundStart
         lda DEPTH               ; the jingle is a note lower for each level
         sta SNDOFF
-.x      rts
+        rts
+.win    inc DEPTH               ; out: the win screen over the whole screen
+        lda #3
+        sta RST
+        lda #DEAD_WAIT          ; and fire does nothing for a moment
+        sta REPEAT
+        lda #$FF
+        sta DIRTY
+        sta DIRTY+1
+        sta DIRTY+2
+        lda #$03
+        sta DIRTY+3
+        lda #MSG_WIN
+        sta MSG
+        ldx #SND_WIN
+        jmp SoundStart
 
 ; ---------------------------------------------------------------- seeing
 ; Reveal: the tiles round the player are seen; stepping into or out of a
@@ -527,155 +574,6 @@ TakeDirty
         ora rt0
         rts
 
-; Compose: half line A into lbuf as 12 characters.
-        SUBROUTINE
-Compose sta COMPOSED
-        lsr
-        sta rt1                 ; the line
-        lda #0
-        bcc .h
-        lda #12
-.h      sta rt0                 ; its first column
-        ldx rt1
-        beq .msg
-        cpx #12
-        beq .stat
-        dex                     ; a level line: row = line - 1
-        stx rt2
-        lda RST
-        cmp #2
-        bne .level
-        lda TombLo,x            ; dead: the tombstone
-        sta rp
-        lda TombHi,x
-        sta rp+1
-        jmp Expand
-.msg    ldx MSG
-        lda MsgLo,x
-        sta rp
-        lda MsgHi,x
-        sta rp+1
-        jmp Expand
-.stat   lda #<StatusT
-        sta rp
-        lda #>StatusT
-        sta rp+1
-        jmp Expand
-.level  ldy rt2
-        ldx rt0
-        jsr MapFetch
-        ldy #11
-.m      lda lbuf,y
-        bmi .seen
-        lda #" "
-        bne .put
-.seen   and #$0F
-        tax
-        cpx #T_GOLD             ; a thing: only in the player's room
-        bcc .g
-        lda lbuf,y
-        and #$70
-        cmp PROOM
-        beq .g
-        ldx #T_FLOOR
-.g      lda Glyph,x
-.put    sta lbuf,y
-        dey
-        bpl .m
-        lda rt2                 ; the player on top
-        cmp PY
-        bne .mon
-        lda PX
-        sec
-        sbc rt0
-        cmp #12
-        bcs .mon
-        tay
-        lda #"@"
-        sta lbuf,y
-.mon    ldx #NMON-1             ; and the monsters the player sees
-.ml     lda rt2
-        jsr MonRow
-        bcs .x
-        sec
-        sbc rt0
-        cmp #12
-        bcs .nm
-        tay                     ; where in lbuf
-        lda wp
-        and #SHOWN
-        beq .nm
-        stx rt1
-        ldx gy
-        lda MonGlyph,x
-        sta lbuf,y
-        ldx rt1
-.nm     dex
-        bpl .ml
-.x      rts
-
-; Expand: columns rt0 to rt0+11 of the template at rp into lbuf: a byte
-; under 16 is a digit of a BCD number (StatSrc), NAME_CH monster MNAME's
-; name, 0 the end, blanks after it.
-        SUBROUTINE
-Expand  lda #0
-        sec
-        sbc rt0
-        tax                     ; the column, less rt0
-        ldy #0
-.next   lda (rp),y
-        beq .pad
-        iny
-        cmp #NAME_CH
-        beq .name
-        cmp #16
-        bcs .put
-        sty rt1                 ; a digit
-        tay
-        lda StatHigh-1,y
-        sta rt2
-        lda StatSrc-1,y
-        tay
-        lda.w $0000,y
-        ldy rt2
-        beq .lo
-        lsr
-        lsr
-        lsr
-        lsr
-.lo     and #$0F
-        ora #"0"
-        ldy rt1
-.put    cpx #12
-        bcs .skip
-        sta lbuf,x
-.skip   inx
-        cpx #12
-        bne .next
-        rts
-.pad    lda #" "
-        bne .put
-.name   sty rt1
-        ldy MNAME
-        lda NameAt,y
-        tay
-.nl     lda Names,y
-        beq .nd
-        cpx #12
-        bcs .ns
-        sta lbuf,x
-.ns     inx
-        cpx #12
-        beq .x
-        iny
-        bne .nl
-.nd     ldy rt1
-        jmp .next
-.x      rts
-
-StatSrc  .byte HP, HP, HPMAX, HPMAX, GOLD+1, GOLD+1, GOLD, GOLD, DEPTH, ATK, DEF
-StatHigh .byte 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0
-
 ; MonAt: the monster at column rp, row rp+1: carry clear and X, or carry set.
         SUBROUTINE
 MonAt   ldx #NMON-1
@@ -753,10 +651,10 @@ SoundTick
         sta AUDV0
         rts
 
-;              bump    gold          down the stairs     hit    kill       hurt       die
-SndC    .byte  8, 0,   4, 4, 0,      12, 12, 12, 12, 0,  8, 0,  8, 4, 0,   6, 6, 0,   12, 12, 12, 0
-SndF    .byte  24, 0,  14, 11, 0,    9, 11, 14, 17, 0,   6, 0,  6, 20, 0,  12, 18, 0, 20, 24, 28, 0
-SndLen  .byte  3, 0,   4, 8, 0,      8, 8, 8, 16, 0,     3, 0,  3, 6, 0,   4, 4, 0,   12, 12, 30, 0
+;              bump    gold          down the stairs     hit    kill       hurt       die               up the stairs       win
+SndC    .byte  8, 0,   4, 4, 0,      12, 12, 12, 12, 0,  8, 0,  8, 4, 0,   6, 6, 0,   12, 12, 12, 0,    12, 12, 12, 12, 0,  4, 4, 4, 4, 4, 0
+SndF    .byte  24, 0,  14, 11, 0,    9, 11, 14, 17, 0,   6, 0,  6, 20, 0,  12, 18, 0, 20, 24, 28, 0,    17, 14, 11, 9, 0,   17, 14, 11, 8, 11, 0
+SndLen  .byte  3, 0,   4, 8, 0,      8, 8, 8, 16, 0,     3, 0,  3, 6, 0,   4, 4, 0,   12, 12, 30, 0,    8, 8, 8, 16, 0,     8, 8, 8, 16, 30, 0
 
 ; ---------------------------------------------------------------- data
         include "deep_data.inc"

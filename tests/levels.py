@@ -7,11 +7,12 @@ First the model alone: every one of the 65,535 seeds makes a level that can
 be walked from the start to the stairs, with one door or more in every
 room. Then the cartridge, in the kit's cycle-exact 6507
 (kit/tools/labtest.py): start a game, and on each level read the seed it
-was made from (LSEED), make the same level in the model, and compare every
+was made from (its record), make the same level in the model, and compare every
 tile in cartridge RAM, the rooms, where the player starts, and the monsters. On the first
 levels the screen too: the start's room lit, the tiles round the player,
 nothing else. Then put the player on the stairs and press fire, for the
-next level. Each kind of generator unit is timed against the ticks the
+next level; on level 9, the treasure's, check there are no stairs down and
+press RESET for a new game. Each kind of generator unit is timed against the ticks the
 game asks for it (GenTicks).
 """
 import sys
@@ -28,7 +29,18 @@ import mkdata                          # noqa: E402
 G = dict(G)
 G["\\"] = [".#.", ".#.", ".#.", ".#.", ".#."]
 ROM, SYM = ROOT / "build/phosphor-deep.bin", ROOT / "build/phosphor-deep.sym"
-RAM_MAP = 1
+
+
+def level_ram(lab):
+    """The cartridge RAM bank the level is in: bank DEPTH."""
+    return lab.m.e3ram[lab.z("DEPTH")]
+
+
+def level_seed(lab):
+    """The seed the level was made from, from its record."""
+    rec = 32 * mkdata.REC_ROW + mkdata.REC_SEED
+    ram = level_ram(lab)
+    return ram[rec] | ram[rec + 1] << 8
 SCREEN_LEVELS = 3        # levels whose screen is checked too
 
 
@@ -39,7 +51,7 @@ def model_check(r):
 
 
 def timed(lab):
-    """Time each generator unit (FarCall 0), by GSTEP at its start, and Reveal as GSTEP 5:
+    """Time each generator unit (FarCall 0), by GSTEP at its start, and Reveal as GEN_DONE:
     {gstep: longest cycles}."""
     m, sym = lab.m, lab.sym
     call, gstep, reveal = sym["FarCall"], sym["GSTEP"] & 0x7F, sym["Reveal"]
@@ -50,7 +62,7 @@ def timed(lab):
         if m.pc == call and m.x == 0:                    # FarCall's routine 0: the generator
             open_.append((m.ram[gstep], m.clk, m.sp))
         elif m.pc == reveal and m.e3slice == 3:
-            open_.append((5, m.clk, m.sp))
+            open_.append((sym["GEN_DONE"], m.clk, m.sp))
         step()
         while open_ and m.sp > open_[-1][2]:
             g, start, _ = open_.pop()
@@ -90,22 +102,26 @@ def lab_check(r, descents):
     lab.frames(40)
     lab.press(fire=True)                                 # the title's first entry: the game
     sym = lab.sym
-    made, mismatches, frames, placed = 0, [], [], 0
+    made, mismatches, frames, placed, records, vaults, dragons = 0, [], [], 0, 0, 0, 0
     for level in range(descents):
         n = until_made(lab)
         if n is None:
             r.append((False, f"level {level + 1}: never finished"))
             break
         frames.append(n)
-        seed = lab.z("LSEED") | lab.z("LSEED", 1) << 8
+        seed = level_seed(lab)
         lev = gen.Level(seed, lab.z("DEPTH"))
-        ram = lab.m.e3ram[RAM_MAP]
+        ram = level_ram(lab)
         tiles = [[ram[32 * y + x] & 0x7F for x in range(gen.W)] for y in range(gen.H)]
         rooms = [tuple(lab.z(t, i) for t in ("RoomX0", "RoomY0", "RoomX1", "RoomY1")) for i in range(6)]
         where = (lab.z("PX"), lab.z("PY"))
         mons = [None if ram[32 + mkdata.MON_COL + n] == 0xFF else [ram[32 * f + mkdata.MON_COL + n] for f in range(5)]
                 for n in range(gen.NMON)]
         placed += sum(1 for m in mons if m)
+        rec = [ram[32 * mkdata.REC_ROW + x] for x in range(32)]
+        record = (tuple(tuple(rec[6 * t + i] for t in range(4)) for i in range(6)),
+                  tuple(rec[mkdata.REC_DOWN:mkdata.REC_DOWN + 2]), tuple(rec[mkdata.REC_UP:mkdata.REC_UP + 2]))
+        records += record == (tuple(lev.rooms), lev.stairs, lev.start)
         if tiles != lev.tiles or rooms != lev.rooms or where != lev.start or mons != lev.monsters:
             mismatches.append((level + 1, seed, tiles != lev.tiles, rooms != lev.rooms, where, lev.start))
             if len(mismatches) == 1:
@@ -124,21 +140,32 @@ def lab_check(r, descents):
                       f"level {level + 1} (seed {seed:#06x}) on screen: the start's room and round the player, "
                       f"message {msg!r}" + ("" if got == want else
                                              "\n" + "\n".join(f"        |{g}|  |{w}|" for g, w in zip(got, want)))))
-        sx, sy = next((x, y) for y in range(gen.H) for x in range(gen.W) if lev.tiles[y][x] & 15 == gen.T_STAIRS)
+        if lab.z("DEPTH") == mkdata.LAST_DEPTH:              # the treasure's: a new game
+            kinds = {t & 15 for row in tiles for t in row}
+            vaults += gen.T_TREASURE in kinds and gen.T_STAIRS not in kinds
+            lab.press(reset=True)
+            continue
+        if lab.z("DEPTH") == mkdata.DRAGON_DEPTH:
+            dragons += any(m and m[2] == mkdata.DRAGON and tuple(m[:2]) == lev.stairs for m in mons)
+        sx, sy = lev.stairs
         lab.m.ram[sym["PX"] & 0x7F] = sx                 # onto the stairs, and down
         lab.m.ram[sym["PY"] & 0x7F] = sy
         lab.press(fire=True)
     r.append((made == descents and not mismatches,
               f"{made} levels, each the model's tile for tile, rooms, start and {placed} monsters included"
               + (f"; NOT {mismatches[:3]}" if mismatches else "")))
-    r.append((lab.z("DEPTH") == 9, f"the depth stops at 9: DLVL {lab.z('DEPTH'):x}"))
+    r.append((records == made, f"{records} of {made} levels' records (rooms, stairs down and up) the model's"))
+    r.append((vaults == descents // 9 and dragons == vaults,
+              f"{vaults} times the treasure on level 9 and no stairs down; {dragons} times the dragon on level 8's stairs"))
     if frames:
         r.append((max(frames) <= 40, f"a level takes {min(frames)}-{max(frames)} frames to make"))
     table = sym["GenTicks"]
-    want = [lab.rom[3 * 0x800 + (table - 0xF000) + g] for g in range(6)]
+    want = [lab.rom[3 * 0x800 + (table - 0xF000) + g] for g in range(8)]
     names = ["plan a room", "clear a row", "draw a room row", "a corridor", "stairs, start, things, monsters",
-             "Reveal, the level made"]
-    for g in range(6):
+             "the level's record", "a level entered again", "Reveal, the level made"]
+    for g in range(8):
+        if g not in longest and g == sym["GEN_LOAD"]:
+            continue
         need = longest.get(g, 0) / 64
         r.append((need + 2 <= want[g], f"unit {g} ({names[g]}): {need:.1f} ticks at most, asks for {want[g]}"))
     lab.finish(r)

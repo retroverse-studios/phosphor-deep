@@ -1,8 +1,6 @@
 ; The game's variables (zero page, from ROOMZP).
-RST     ds 1                    ; 0 = making the level, 1 = playing, 2 = dead
+RST     ds 1                    ; 0 = making the level, 1 = playing, 2 = dead, 3 = won
 GSTEP   ds 1                    ; making the level: the kind of unit (gen.inc)
-GI      ds 1                    ; and which of them
-LSEED   ds 2                    ; the random numbers the level was made from
 RoomX0  ds 6                    ; the rooms, walls included
 RoomY0  ds 6
 RoomX1  ds 6
@@ -15,6 +13,7 @@ GOLD    ds 2                    ; BCD, low byte first
 DEPTH   ds 1                    ; BCD
 ATK     ds 1                    ; the player's attack, 0-9
 DEF     ds 1                    ; and defence
+GOT     ds 1                    ; 1 once the treasure is taken
 MSG     ds 1                    ; the message on line 0
 MNAME   ds 1                    ; the monster kind it names
 MTURN   ds 1                    ; the turn's next unit (turn.inc); $FF: none
@@ -41,5 +40,6 @@ lbuf    ds 12                   ; a half line: tiles, then characters
 ; Only while a level is made (RST 0), so they share bytes with ones only
 ; used in play.
 GROW    = LROW                  ; the room row being drawn
+GI      = ATTN                  ; which unit of its kind (GSTEP)
 SROOM   = DX                    ; the start's room
 TROOM   = DY                    ; the stairs' room

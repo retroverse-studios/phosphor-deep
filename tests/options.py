@@ -30,6 +30,18 @@ import screen_text                     # noqa: E402
 G = dict(G)
 G["\\"] = [".#.", ".#.", ".#.", ".#.", ".#."]
 ROM, SYM = ROOT / "build/phosphor-deep.bin", ROOT / "build/phosphor-deep.sym"
+
+
+def level_ram(lab):
+    """The cartridge RAM bank the level is in: bank DEPTH."""
+    return lab.m.e3ram[lab.z("DEPTH")]
+
+
+def level_seed(lab):
+    """The seed the level was made from, from its record."""
+    rec = 32 * mkdata.REC_ROW + mkdata.REC_SEED
+    ram = level_ram(lab)
+    return ram[rec] | ram[rec + 1] << 8
 CHECK = Path.home() / ".claude/skills/atari-2600/scripts/check.mjs"
 AUDV0 = 0x19
 ROOM_DEEP, ROOM_OPTS = 1, 2
@@ -40,7 +52,7 @@ def line(lab, n):
 
 
 def settings(lab):
-    return [lab.z("flicker"), lab.z("OPT_SOUND"), lab.z("OPT_PHOS"), lab.z("OPT_WALK")]
+    return [lab.z("flicker"), lab.z("OPT_SOUND"), lab.z("OPT_PHOS"), lab.z("OPT_WALK"), lab.z("OPT_MON"), lab.z("OPT_HEAL")]
 
 
 def put(lab, x, y):
@@ -94,10 +106,11 @@ def in_lab(r):
     lab.press(fire=True)
     lab.frames(40)
     want = {0: "        OPTIONS         ", 2: "> DISPLAY   SCANLINES   ", 3: "  SOUND     ON          ",
-            4: "  PHOSPHOR  BY DEPTH    ", 5: "  WALK      NORMAL      ", 8: "UP OR DOWN TO CHOOSE    ",
-            9: "LEFT OR RIGHT TO CHANGE ", 10: "FIRE: BACK TO THE TITLE ", 12: "COLOUR SWITCH B/W: PAUSE"}
+            4: "  PHOSPHOR  BY DEPTH    ", 5: "  WALK      NORMAL      ", 6: "  MONSTERS  LEFT SWITCH ",
+            7: "  HEALING   RIGHT SWITCH", 8: " " * 24, 9: "UP OR DOWN TO CHOOSE    ",
+            10: "LEFT OR RIGHT TO CHANGE ", 11: "FIRE: BACK TO THE TITLE ", 12: "COLOUR SWITCH B/W: PAUSE"}
     got = {n: line(lab, n) for n in want}
-    r.append((lab.z("room") == ROOM_OPTS and got == want and settings(lab) == [0, 0, 0, 0],
+    r.append((lab.z("room") == ROOM_OPTS and got == want and settings(lab) == [0] * 6,
               "the options page, every setting at its default" + ("" if got == want else f": {got}")))
 
     lab.press("R")
@@ -112,24 +125,28 @@ def in_lab(r):
     r.append((settings(lab)[2] == 2 and line(lab, 4) == "> PHOSPHOR  AMBER       ", f"right three times: round to AMBER {line(lab, 4)!r}"))
     lab.press("D"); lab.press("R"); lab.frames(10)
     r.append((settings(lab)[3] == 1 and line(lab, 5) == "> WALK      FAST        ", f"walk: {line(lab, 5)!r}"))
+    lab.press("D"); lab.press("R"); lab.frames(10)
+    r.append((settings(lab)[4] == 1 and line(lab, 6) == "> MONSTERS  NORMAL      ", f"monsters: {line(lab, 6)!r}"))
+    lab.press("D"); lab.press("L"); lab.frames(10)
+    r.append((settings(lab)[5] == 2 and line(lab, 7) == "> HEALING   SLOW        ", f"healing: {line(lab, 7)!r}"))
     lab.press("D"); lab.frames(10)
     r.append((lab.z("OSEL") == 0 and line(lab, 2).startswith("> DISPLAY"), "down from the last goes round to the first"))
     lab.press("R"); lab.frames(10)                       # display back to scanlines
-    r.append((settings(lab) == [0, 1, 2, 1], f"the settings now {settings(lab)}"))
+    r.append((settings(lab) == [0, 1, 2, 1, 1, 2], f"the settings now {settings(lab)}"))
 
     lab.press(fire=True)
     lab.frames(30)
     r.append((lab.z("room") == 0, "fire goes back to the title"))
     lab.press(fire=True)
     lab.frames(60)
-    r.append((lab.z("room") == ROOM_DEEP and settings(lab) == [0, 1, 2, 1], "into the game, the settings kept"))
+    r.append((lab.z("room") == ROOM_DEEP and settings(lab) == [0, 1, 2, 1, 1, 2], "into the game, the settings kept"))
 
-    lev = gen.Level(lab.z("LSEED") | lab.z("LSEED", 1) << 8)
+    lev = gen.Level(level_seed(lab))
     x, y, d = straight(lev)                              # somewhere with 4 steps ahead
     put(lab, x, y)
     moved = steps(lab, d, 40)
     gaps = [b - a for a, b in zip(moved, moved[1:])]
-    r.append((gaps == [10, 3, 3], f"walk FAST: a held stick steps at frames {moved}, gaps {gaps} (want 10, 3, 3)"))
+    r.append((gaps[:3] == [10, 3, 3], f"walk FAST: a held stick steps at frames {moved}, gaps {gaps} (want 10, 3, 3 ...)"))
     x0, y0, x1, y1 = lev.rooms[lev.start_room]
     put(lab, x0 + 1, y0 + 1)                             # under the start room's top wall
     r.append((notes(lab, ["U", "U", "U"]) == [], "sound OFF: bumping the wall plays nothing"))

@@ -1,6 +1,7 @@
 ; Phosphor Deep's routines in the fixed slice: everything that touches the level,
-; which lives in cartridge RAM bank RAM_MAP. Row y (0-10) of the level is at
-; $F000 + 32y to read, and $400 above that to write. A row never crosses a
+; which lives in cartridge RAM bank DEPTH (1-9: each level keeps its own, so
+; it can be entered again). Row y (0-10) of the level is at $F000 + 32y to
+; read, and $400 above that to write; row 11 (REC_ROW) is the level's record. A row never crosses a
 ; page, so indexed writes are safe (KIT.md, "Things that have bitten").
 ; Each routine puts the room's slice back before it returns.
 
@@ -12,7 +13,7 @@ MapGet  lda MapRowLo,y
         sta wp+1
         stx gy
         ldy gy
-        lda #RAM_MAP
+        lda DEPTH               ; the level's bank
         sta $3E
         lda (wp),y
         ldy curslice
@@ -29,7 +30,7 @@ MapPut  pha
         sta wp+1
         stx gy
         ldy gy
-        lda #RAM_MAP
+        lda DEPTH               ; the level's bank
         sta $3E
         pla
         sta (wp),y
@@ -47,7 +48,7 @@ MapFetch
         sta wp
         lda MapRowHi,y
         sta wp+1
-        lda #RAM_MAP
+        lda DEPTH               ; the level's bank
         sta $3E
         ldy #11
 .f      lda (wp),y
@@ -67,7 +68,7 @@ SeenRun sta gy
         sta wp
         lda MapRowHi,y
         sta wp+1
-        lda #RAM_MAP
+        lda DEPTH               ; the level's bank
         sta $3E
         ldy gy
         dey
@@ -89,7 +90,9 @@ SeenRun sta gy
         rts
 
 ; FarCall: routine X of the level slice (FarGo, gen.inc), from the game's.
+; FarSlice: routine X of slice A (its dispatcher at FarGo's address).
 FarCall lda #SL_GEN
+FarSlice
         sta curslice
         sta $3F
         jsr FarGo
@@ -103,7 +106,7 @@ FarCall lda #SL_GEN
 ; Y is lost. (turn.inc says where the monsters are.)
         SUBROUTINE
 MonRow  sta gy
-        lda #RAM_MAP
+        lda DEPTH               ; the level's bank
         sta $3E
 .l      lda $F000+F_Y*32+MON_COL,x
         cmp gy
@@ -122,7 +125,7 @@ MonRow  sta gy
 
 MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
          .byte <($F000+4*32),<($F000+5*32),<($F000+6*32),<($F000+7*32)
-         .byte <($F000+8*32),<($F000+9*32),<($F000+10*32)
+         .byte <($F000+8*32),<($F000+9*32),<($F000+10*32),<($F000+11*32)
 MapRowHi .byte >($F000+0*32),>($F000+1*32),>($F000+2*32),>($F000+3*32)
          .byte >($F000+4*32),>($F000+5*32),>($F000+6*32),>($F000+7*32)
-         .byte >($F000+8*32),>($F000+9*32),>($F000+10*32)
+         .byte >($F000+8*32),>($F000+9*32),>($F000+10*32),>($F000+11*32)
