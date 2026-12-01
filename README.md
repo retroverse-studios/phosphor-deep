@@ -6,7 +6,7 @@
 
 A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the screen turns from green to amber to red as you go deeper.
 
-**Status, 2026-12-01: prototype 8 (M7).** The game can be won, and the way out is now a fight. The dragon sleeps on the stairs down of level 8; below it, on level 9, is the treasure. Take it and climb back up through every level as you left it, to the stairs up `<` where you came in, and out of level 1 for the win screen. But the dead rise: with the treasure, every level you climb into wakes, and wraiths `W` come for you. Each kill makes you tougher (more maximum HP, more for tougher monsters; nothing for a wraith). The options page has MONSTERS and HEALING settings that stand in for the console's difficulty switches. Next (M8): a world map, with six fixed dungeons in three regions and the Phosphor Deep opening last.
+**Status, 2026-12-01: prototype 9 (M8), the world.** A new adventure opens on a map of the land, drawn in dots: three regions, two dungeons in each, and the Phosphor Deep. Each lesser dungeon is the same place every visit, with its guardian asleep on a shard at the bottom; take the shard (a point of attack and one of defence) and fight your way back up past its risen dead. Home again, the map gives you a password, and CONTINUE on the title takes it back. Four shards open the Deep: nine floors, new every time, the dragon, the Phosphor, and the wraiths on the climb. The balance comes from simulating whole campaigns. `MANUAL.md` is the player's manual.
 
 ## Build and play
 
@@ -20,8 +20,8 @@ make test       the level, monster and options tests
 
 | Control | What it does |
 | --- | --- |
-| Stick | Move one square, diagonals too. Held, it repeats. Into a monster: attack it |
-| Fire | Go down the stairs on `>`; up the stairs on `<` once you have the treasure; anywhere else, wait a turn. After death or the win, a new game |
+| Stick | On the map, choose a dungeon. In a dungeon, move one square, diagonals too. Held, it repeats. Into a monster: attack it |
+| Fire | On the map, go into the dungeon chosen. In a dungeon: down the stairs on `>`; up the stairs on `<` once you have its prize; anywhere else, wait a turn. After death or the win, a new adventure |
 | RESET | A new game |
 | SELECT | Back to the title |
 | Colour switch at B/W | Pause |
@@ -44,6 +44,8 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `src/rooms/gen.inc` | The level slice: the dungeon generator, and the stirring of a level climbed back into |
 | `src/rooms/turn.inc` | The turn's slice: the monsters' turn after each of yours |
 | `src/rooms/rand.inc` | The random numbers, one routine shared by the two slices that draw them |
+| `src/rooms/world.inc`, `src/rooms/screens.inc` | The world map's chart and passwords; the map's and the CONTINUE screen's lines |
+| `tools/mkmap.py`, `tools/password.py` | The chart, drawn a dot at a time; passwords, the model the cartridge follows |
 | `src/rooms/text.inc` | The text slice: each line of the screen put together, and the messages, status line, tombstone and win screen |
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
 | `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |

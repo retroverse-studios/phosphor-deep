@@ -130,6 +130,7 @@ section p + p{margin-top:.8rem}
     <a class="wordmark" href="#top">PHOSPHOR DEEP</a>
     <div class="nav-links">
       <a href="#play">Play</a>
+      <a href="#world">World</a>
       <a href="#screens">Screens</a>
       <a href="#symbols">Symbols</a>
       <a href="#options">Options</a>
@@ -155,15 +156,19 @@ section p + p{margin-top:.8rem}
         The Atari 2600 has no text mode, no character set and 128 bytes of memory. Phosphor Deep draws that screen on it anyway:
         <em>24 characters a line, 13 lines</em>, every one of them put there by the console's own 6507.
         Rooms light up as you walk in. Corridors show only what you have passed. Letters that are not you come after you.
-        And the deeper you go, the hotter the glass burns: <em>green, then amber, then red.</em>
-        Eight floors down a dragon sleeps on the stairs. Under it is the treasure, and the long climb back to the daylight, with the dead rising behind you.
+      </p>
+      <p class="sub">
+        Long ago something fell into the Ember Waste and is still burning down there: <em>the Phosphor.</em>
+        Its splinters lie at the bottom of six dungeons across the land. Bring back four and the way into the Deep opens,
+        where the glow goes from <em>green to amber to red</em>, a dragon sleeps on the stone, and the dead get up to stop you leaving with it.
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-8.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-9.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="https://github.com/retroverse-studios/phosphor-deep/blob/main/MANUAL.md">&#9776; The manual</a>
       </div>
       <p class="facts">
-        <span>Prototype 8</span>
+        <span>Prototype 9</span>
         <span>32K cartridge, type 3E</span>
         <span>NTSC</span>
         <span>1 player</span>
@@ -171,8 +176,8 @@ section p + p{margin-top:.8rem}
       </p>
     </div>
     <div>
-      <div class="tv"><canvas id="attract" width="96" height="80" aria-label="A game of Phosphor Deep playing itself: on each new random floor the @ walks from room to room, fights the monster letters it meets, picks up gold, swords and armour and goes down the stairs, the screen changing colour as it goes deeper, until a tombstone ends the game, or it gets past the dragon, takes the treasure and climbs back out, and a new one starts"></canvas></div>
-      <p class="tv-note">This page playing the cartridge's game by itself, with the cartridge's levels, letters, rules and colours.</p>
+      <div class="tv"><canvas id="attract" width="96" height="80" aria-label="A game of Phosphor Deep playing itself: the world map, with a flag over each of the six conquered dungeons and the chosen one's mark blinking along the road to the Phosphor Deep; then into the Deep, where a hero with all six shards goes down nine new floors, fighting the monster letters it meets, the screen turning from green to amber to red, until the dragon kills it, or it takes the Phosphor and fights its way back up past the risen dead, and it starts again from the map"></canvas></div>
+      <p class="tv-note">This page playing by itself: the world map with all six dungeons conquered, then into the Phosphor Deep, with the cartridge's chart, levels, letters, rules and colours.</p>
     </div>
   </div>
 </header>
@@ -181,16 +186,17 @@ section p + p{margin-top:.8rem}
   <div class="container shout-row">
     <span>A terminal on a 1977 console!</span>
     <span>24 columns of real letters!</span>
-    <span>The deeper, the redder!</span>
+    <span>Six dungeons and the Deep!</span>
     <span>No processor in the cartridge!</span>
   </div>
 </div>
 
 <section class="pitch">
   <div class="container pitch-grid">
+    <p><b>The Phosphor.</b> It is a stone, as far as anyone can tell, and it burns without burning out. Its light seeps up through the rock: a faint green near the surface, amber deeper down, red where it is close. That is why the screen changes colour as you go down. The light does something to whatever lives in it. Rats grow bold. The dead stop staying dead.</p>
     <p><b>The screen is the game.</b> The 2600 was built to draw two players, two missiles, a ball and a wall. It was never meant to show a page of text. Phosphor Deep treats the picture as a 96 by 80 grid of dots and sets tiny 3 by 5 letters into it, so a dungeon map, a message line and a status line all fit on one screen.</p>
     <p><b>Lit rooms, dark halls.</b> Walk through a door and the whole room appears at once. Walk down a corridor and you see only the squares next to you, and they stay on the map once you have seen them. What lies in a room, gold or a sword or a monster, shows only while you are in there with it. It is the way Rogue did it, and it is why every new level starts as a black screen with one room in it.</p>
-    <p><b>The glass gets hotter.</b> On the first floors the phosphor glows green, like the terminals Rogue was played on. Go down far enough and it turns amber. Keep going and it turns red. Each flight of stairs plays its own falling jingle, a little lower each time.</p>
+
   </div>
 </section>
 
@@ -199,10 +205,29 @@ section p + p{margin-top:.8rem}
     <h2>PLAY IT RIGHT HERE</h2>
     <iframe class="player" src="play/" title="Phosphor Deep in an Atari 2600 emulator" allow="fullscreen; gamepad"></iframe>
     <p class="player-note">
-      Press POWER ON, click the picture, then press Space to enter the dungeon. The arrow keys walk, and two at once walk diagonally.
-      Walk into a monster to fight it. Space on the <code>&gt;</code> goes down the stairs, and anywhere else waits a turn. Shift+Enter is RESET, Shift+Space is SELECT, and the PAUSE button under the picture is the colour switch. The emulator is
+      Press POWER ON, click the picture, then press Space for a new adventure. On the map the arrow keys choose a dungeon and Space goes in.
+      In a dungeon the arrow keys walk, and two at once walk diagonally. Walk into a monster to fight it. Space on the <code>&gt;</code> goes down the stairs, and anywhere else waits a turn. Shift+Enter is RESET, Shift+Space is SELECT, and the PAUSE button under the picture is the colour switch. The emulator is
       <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner.
     </p>
+  </div>
+</section>
+
+<section id="world">
+  <div class="container">
+    <h2>THE WORLD</h2>
+    <div class="two-grid">
+      <img class="keyart" src="docs/img/world.png" width="640" height="424" alt="The world map drawn in dots: the sea and a coast on the left, woods, rounded hills, jagged peaks and a fire mountain, a dotted road joining seven marks, a small flag over six of them, and a pit with light rising from it on the right. Under it: FAR BEYOND THE WASTE, THE PHOSPHOR DEEP, 9 FLOORS. FIRE TO ENTER." loading="lazy">
+      <div>
+        <p>A new adventure starts on a chart of the land. The road runs east through three regions, two dungeons in each, every one a real place: the same rooms and corridors each time you go in, so you can learn it. At the bottom of each, on its shard, sleeps its guardian.</p>
+        <p style="margin-top:1rem">Take the shard and its light gets into you: one more point of attack, one more of defence. Then climb out, because the dead of that dungeon rise to take it back. Home again, the road heals you, a flag goes up over the dungeon, and the map gives you a password. Write it down. CONTINUE on the title takes it back.</p>
+        <p style="margin-top:1rem">Four shards open the Phosphor Deep: nine floors, new every time, and the hardest thing in the game at the bottom of it.</p>
+      </div>
+    </div>
+    <div class="depths">
+      <div><b style="color:var(--glow)">THE GREEN VALE</b>The Old Barrow, where the rat king sleeps. The Sunken Well, the serpent's. Ghosts on the way back up.</div>
+      <div><b style="color:var(--amber)">THE AMBER HILLS</b>The Copper Mine and its chieftain. The Goblin Warren and its warlord. Ghouls on the way back.</div>
+      <div><b style="color:var(--red)">THE EMBER WASTE</b>The Ash Crypt, where a lich waits. The Black Keep, a troll's. Zombies come after you up the stairs.</div>
+    </div>
   </div>
 </section>
 
@@ -211,88 +236,100 @@ section p + p{margin-top:.8rem}
     <h2>ACTUAL GAME SCREENS</h2>
     <div class="games">
       <div class="game">
-        <img src="docs/img/start.png" width="640" height="424" alt="A black screen with one small room drawn in green at the bottom left: the @ inside it, a door in its top wall and one on its right. WELCOME, ADVENTURER! at the top, and HP12/12 $0000 )3 [1 DL 1 at the bottom" loading="lazy">
-        <p class="num">DLVL 1</p>
-        <h3>ONE ROOM, TWO DOORS, ONE @</h3>
-        <p>Every level starts like this. You know the room you are standing in and nothing else.</p>
+        <img src="docs/img/map.png" width="640" height="424" alt="The world map drawn in dots: the sea and coast on the left, woods, rounded hills, jagged peaks and a pit with light rising from it, a dotted road joining seven marks. Under it: THE GREEN VALE, THE OLD BARROW, 4 FLOORS. FIRE TO ENTER., and HP12/12 $0000 )3 [1 *0" loading="lazy">
+        <p class="num">NEW ADVENTURE</p>
+        <h3>THE GREEN VALE</h3>
+        <p>A new hero, twelve hit points, nothing conquered. The road starts at the coast and the first mark on it is the Old Barrow.</p>
       </div>
       <div class="game">
-        <img src="docs/img/gold.png" width="640" height="424" alt="Two rooms joined by a short corridor of hashes, the @ in the second, narrow room and a &lt; in the first where the game began. YOU FIND 10 GOLD PIECES. at the top and $0010 in the status line" loading="lazy">
-        <p class="num">DLVL 1</p>
-        <h3>YOU FIND 10 GOLD PIECES</h3>
-        <p>Through the door and down the corridor, the next room lights up whole. Step on the <code>$</code> and the status line counts it. The <code>&lt;</code> behind you is the way you came in.</p>
+        <img src="docs/img/start.png" width="640" height="424" alt="A black screen with one small room in green at the top left: the @ inside it, a door on its right and one below. INTO THE DARK YOU GO. at the top, HP12/12 $0000 )3 [1 DL 1 at the bottom" loading="lazy">
+        <p class="num">THE OLD BARROW, FLOOR 1</p>
+        <h3>INTO THE DARK YOU GO</h3>
+        <p>Every floor starts like this. You know the room you are standing in and nothing else.</p>
       </div>
       <div class="game">
-        <img src="docs/img/stairs.png" width="640" height="424" alt="Four rooms now on the map. The @ stands on the stairs in a small room at the top, and the message reads STAIRS. FIRE TO DESCEND." loading="lazy">
-        <p class="num">DLVL 1</p>
-        <h3>STAIRS. FIRE TO DESCEND.</h3>
-        <p>The <code>&gt;</code> is the way down. Stand on it and press the button, and whatever has been following you stays behind.</p>
+        <img src="docs/img/fight.png" width="640" height="424" alt="Two rooms joined by a corridor, the @ just inside the second with an S for a snake beside it. THE SNAKE HITS YOU. and HP09/12" loading="lazy">
+        <p class="num">FLOOR 2</p>
+        <h3>THE SNAKE HITS YOU</h3>
+        <p>Walk into a monster to hit it. Monsters wake when they see you, and come straight for you.</p>
       </div>
       <div class="game">
-        <img src="docs/img/down.png" width="640" height="424" alt="Back to a black screen with one room, a different one, and YOU GO DOWN THE STAIRS. at the top. The status line now says DL 2" loading="lazy">
-        <p class="num">DLVL 2</p>
-        <h3>YOU GO DOWN THE STAIRS</h3>
-        <p>A new floor, laid out afresh by the cartridge and dark again. You keep your gold and your wounds, and the depth goes up by one.</p>
+        <img src="docs/img/gear.png" width="640" height="424" alt="Three rooms now, the @ in the top right one with two piles of gold beside it. A SWORD: ATTACK UP TO 4. and )4 in the status line" loading="lazy">
+        <p class="num">FLOOR 2</p>
+        <h3>A SWORD</h3>
+        <p>Swords and armour are rare. Take every one you find: a point more attack, or a point more defence.</p>
       </div>
       <div class="game">
-        <img src="docs/img/fight.png" width="640" height="424" alt="Three rooms in a row, the @ just inside the door of the right-hand one with an R for a rat beside it. THE RAT HITS YOU. at the top and HP12/13 at the bottom" loading="lazy">
-        <p class="num">DLVL 2</p>
-        <h3>THE RAT HITS YOU</h3>
-        <p>Monsters wake when they see you and come after you. Walk into one to hit it. Every kill makes you tougher: the second number after HP, your most hit points, goes up.</p>
+        <img src="docs/img/guardian.png" width="640" height="424" alt="A tiny room at the top, the @ beside an R. THE RAT KING HITS YOU. and HP10/12 DL 4" loading="lazy">
+        <p class="num">FLOOR 4</p>
+        <h3>THE RAT KING HITS YOU</h3>
+        <p>The last floor has no stairs down. The guardian sleeps on the shard, and it wakes when you walk in.</p>
       </div>
       <div class="game">
-        <img src="docs/img/gear.png" width="640" height="424" alt="Further on, a room below the last, the @ beside another R. ARMOUR: DEFENCE UP TO 3. at the top, and [3 in the status line" loading="lazy">
-        <p class="num">DLVL 2</p>
-        <h3>ARMOUR: DEFENCE UP TO 3</h3>
-        <p>Step on a <code>[</code> and you are hit a point softer; step on a <code>)</code> and you hit a point harder. The status line keeps count, up to 9 each.</p>
+        <img src="docs/img/shard.png" width="640" height="424" alt="The same tiny room, the rat king gone and the @ where it slept. A SHARD! NOW CLIMB OUT. and HP07/15 $0100 )5 [3" loading="lazy">
+        <p class="num">FLOOR 4</p>
+        <h3>A SHARD! NOW CLIMB OUT.</h3>
+        <p>The shard is worth a hundred gold, and its light gets into you: attack and defence up by one, and the guardian's death adds to your most hit points.</p>
       </div>
-      <div class="game amber">
-        <img src="docs/img/amber.png" width="640" height="424" alt="Three rooms in amber, the @ in a narrow room at the bottom with a K for a kobold right beside it. THE KOBOLD HITS YOU. and DL 4" loading="lazy">
-        <p class="num">DLVL 4</p>
-        <h3>THE PHOSPHOR TURNS AMBER</h3>
-        <p>Four floors down, the whole screen changes colour. You do not need to read the status line to know you are deep.</p>
+      <div class="game">
+        <img src="docs/img/climb.png" width="640" height="424" alt="Back on floor 2, more of the map seen now, the @ in a narrow room with a G beside it. THE GHOST HITS YOU. and HP12/15" loading="lazy">
+        <p class="num">FLOOR 2, GOING UP</p>
+        <h3>THE GHOST HITS YOU</h3>
+        <p>Every floor you climb back into is awake, and the dead rise in its empty rooms. In the vale the dead are only ghosts.</p>
+      </div>
+      <div class="game">
+        <img src="docs/img/password.png" width="640" height="424" alt="The world map again, a small flag over the Old Barrow's mark. Under it: THE OLD BARROW, PASSWORD: 6YXL GS9Y, and HP15/15 $0110 )5 [3 *1" loading="lazy">
+        <p class="num">HOME</p>
+        <h3>PASSWORD: 6YXL GS9Y</h3>
+        <p>The road home heals you, the dungeon gets its flag, and the map gives you a password. Write it down.</p>
+      </div>
+      <div class="game">
+        <img src="docs/img/continue.png" width="640" height="424" alt="WHAT IS THE PASSWORD? at the top, PASSWORD: HX3K EJBB in the middle with a ^ under the first letter, and the keys under it" loading="lazy">
+        <p class="num">CONTINUE</p>
+        <h3>WHAT IS THE PASSWORD?</h3>
+        <p>The title's second entry. Up and down change a letter, left and right move along, and the button takes you back where you were.</p>
       </div>
       <div class="game red">
-        <img src="docs/img/deep.png" width="640" height="424" alt="A black screen in red with one long narrow room at the bottom, the @ by its right-hand door. YOU GO DOWN THE STAIRS. and DL 8" loading="lazy">
-        <p class="num">DLVL 8</p>
+        <img src="docs/img/deep.png" width="640" height="424" alt="A black screen in red with one narrow room, the @ inside it. YOU GO DOWN THE STAIRS. and HP30/40 )9 [9 DL 8" loading="lazy">
+        <p class="num">THE PHOSPHOR DEEP, FLOOR 8</p>
         <h3>DEEP ENOUGH TO GLOW RED</h3>
-        <p>The eighth floor, and the dark again. Somewhere on it a dragon is asleep on the stairs down.</p>
+        <p>Six shards, and the Deep. Its floors are new every time, and its glow goes from green to amber to red as you go down.</p>
       </div>
       <div class="game red">
-        <img src="docs/img/dragon.png" width="640" height="424" alt="In red, the room with the stairs: the @ in the middle, the &gt; below it and a D for the dragon beside the stairs. THE DRAGON HITS YOU. and HP28/29, )6 [5" loading="lazy">
-        <p class="num">DLVL 8</p>
+        <img src="docs/img/dragon.png" width="640" height="424" alt="In red, a small room at the top with a D in its bottom corner, the @ in the doorway under it. THE DRAGON HITS YOU. and HP35/40" loading="lazy">
+        <p class="num">FLOOR 8</p>
         <h3>THE DRAGON HITS YOU</h3>
-        <p>Thirty-five hit points of dragon between you and the way down. Rest before you go in: every hit point counts.</p>
+        <p>It sleeps on the stairs down. Forty-two hit points of dragon, and it hits harder than anything else in the game.</p>
       </div>
       <div class="game red">
-        <img src="docs/img/treasure.png" width="640" height="424" alt="In dark red, a new floor with five rooms seen. The @ stands in the bottom right room where the treasure was. THE TREASURE! CLIMB OUT! at the top, and $1050 in the status line" loading="lazy">
-        <p class="num">DLVL 9</p>
-        <h3>THE TREASURE! CLIMB OUT!</h3>
-        <p>The bottom floor has no stairs down, only the <code>*</code>. It is worth a thousand gold, and now every <code>&lt;</code> leads up.</p>
+        <img src="docs/img/phosphor.png" width="640" height="424" alt="In dark red, the @ in a long room at the bottom left with an H for a hellhound beside it. THE PHOSPHOR! CLIMB OUT! and $1620" loading="lazy">
+        <p class="num">FLOOR 9</p>
+        <h3>THE PHOSPHOR! CLIMB OUT!</h3>
+        <p>A thousand gold, and the moment you touch it the Deep knows.</p>
       </div>
       <div class="game red">
-        <img src="docs/img/risen.png" width="640" height="424" alt="Back on floor 8 on the way up, the dragon's room empty now. In the corridor below it the @ stands beside a W, a wraith. THE WRAITH HITS YOU. and HP30/39" loading="lazy">
-        <p class="num">DLVL 8</p>
+        <img src="docs/img/risen.png" width="640" height="424" alt="Back on floor 8, the dragon's room empty, the @ in the top doorway of the room below it, two Ws in that room. THE WRAITH HITS YOU. and HP38/40" loading="lazy">
+        <p class="num">FLOOR 8, GOING UP</p>
         <h3>THE WRAITH HITS YOU</h3>
-        <p>The treasure wakes the dead. Every floor you climb back into is awake, and wraiths rise in its empty rooms: hard hitters, and worth nothing to kill.</p>
+        <p>The Deep's dead are wraiths, and they hit very hard. Every shard beyond the four that opened the Deep holds a few of them back.</p>
       </div>
       <div class="game">
-        <img src="docs/img/win.png" width="640" height="424" alt="A sun drawn in characters over the words OUT OF THE DEEP AND INTO THE DAYLIGHT, WITH THE TREASURE AND $1050 IN GOLD. YOU ESCAPE! PRESS FIRE. at the top, and HP18/54 DL 1 at the bottom" loading="lazy">
-        <p class="num">DLVL 1</p>
+        <img src="docs/img/win.png" width="640" height="424" alt="A sun drawn in characters over the words OUT OF THE DEEP AND INTO THE DAYLIGHT, WITH THE PHOSPHOR AND $1640 IN GOLD. YOU ESCAPE! PRESS FIRE. at the top, HP40/40 DL 1 at the bottom" loading="lazy">
+        <p class="num">THE DAYLIGHT</p>
         <h3>YOU ESCAPE!</h3>
-        <p>Up through every floor, each as you left it, and out of the first, with 18 hit points to spare. The daylight, and your gold.</p>
+        <p>Up through every floor, each as you left it, and out of the first with the Phosphor.</p>
       </div>
-      <div class="game amber">
-        <img src="docs/img/tomb.png" width="640" height="424" alt="A tombstone drawn in amber characters: REST IN PEACE, $0060, DLVL 5, and under it KILLED BY THE ZOMBIE. YOU DIE. PRESS FIRE. at the top, HP00/36 at the bottom" loading="lazy">
+      <div class="game red">
+        <img src="docs/img/tomb.png" width="640" height="424" alt="A tombstone drawn in red characters: REST IN PEACE, $0000, DLVL 1, and under it KILLED BY THE ORC. YOU DIE. PRESS FIRE. at the top, HP00/12 at the bottom" loading="lazy">
         <p class="num">HP 0</p>
         <h3>REST IN PEACE</h3>
-        <p>Or not. One life, as in Rogue. The stone says how deep you got, how rich you died, and who did it. Press the button and a new dungeon begins.</p>
+        <p>A new hero who went straight to the Black Keep. One life, as in Rogue: the stone says how deep you got, how rich you died, and who did it.</p>
       </div>
       <div class="game">
-        <img src="docs/img/title.png" width="640" height="424" alt="The title screen: PHOSPHOR DEEP, ENTER THE DUNGEON, and FIRE ENTER, SELECT BACK TO MENU" loading="lazy">
+        <img src="docs/img/title.png" width="640" height="424" alt="The title screen: PHOSPHOR DEEP, NEW ADVENTURE, CONTINUE, OPTIONS, and FIRE ENTER, SELECT BACK TO MENU" loading="lazy">
         <p class="num">POWER ON</p>
-        <h3>ENTER THE DUNGEON</h3>
-        <p>The title screen. Press the button and you are in.</p>
+        <h3>THE TITLE</h3>
+        <p>A new adventure, a password to carry on with, and the options.</p>
       </div>
     </div>
     <p class="player-note" style="margin-top:1.2rem">Every screen above came out of the cartridge, played by a script in a cycle-exact model of the console. Each is a single frame: the cartridge draws the whole screen every time.</p>
@@ -311,24 +348,31 @@ section p + p{margin-top:.8rem}
       <div data-g="|"><span><b>Wall</b>The sides of a room.</span></div>
       <div data-g="+"><span><b>Door</b>No walking through it on the slant.</span></div>
       <div data-g="&gt;"><span><b>Stairs down</b>Press the button.</span></div>
-      <div data-g="&lt;"><span><b>Stairs up</b>Where you came in. Up only with the treasure.</span></div>
+      <div data-g="&lt;"><span><b>Stairs up</b>Where you came in. Up only with the shard.</span></div>
       <div data-g="$"><span><b>Gold</b>Ten pieces a pile.</span></div>
       <div data-g="!"><span><b>Potion</b>Back to full hit points.</span></div>
-      <div data-g=")"><span><b>Sword</b>Attack up by one.</span></div>
-      <div data-g="["><span><b>Armour</b>Defence up by one.</span></div>
-      <div data-g="*"><span><b>The treasure</b>Floor 9. A thousand gold, and the way home.</span></div>
-      <div data-g="R"><span><b>Rat</b>3 HP. Floors 1 to 3.</span></div>
-      <div data-g="K"><span><b>Kobold</b>5 HP. Floors 1 to 4.</span></div>
-      <div data-g="S"><span><b>Snake</b>6 HP. Floors 3 to 6.</span></div>
-      <div data-g="O"><span><b>Orc</b>10 HP. Floors 4 to 9.</span></div>
-      <div data-g="Z"><span><b>Zombie</b>16 HP. Floors 5 to 9.</span></div>
-      <div data-g="W"><span><b>Wraith</b>11 HP, and it hits hard. Only on the way back up.</span></div>
-      <div data-g="D"><span><b>Dragon</b>35 HP. Asleep on the stairs down of floor 8.</span></div>
+      <div data-g=")"><span><b>Sword</b>Attack up by one. Rare.</span></div>
+      <div data-g="["><span><b>Armour</b>Defence up by one. Rare.</span></div>
+      <div data-g="*"><span><b>A shard</b>A dungeon's prize, and the way home. In the Deep, the Phosphor.</span></div>
+      <div data-g="R"><span><b>Rat</b>3 HP. The vale is full of them.</span></div>
+      <div data-g="K"><span><b>Kobold</b>5 HP. A little tougher.</span></div>
+      <div data-g="S"><span><b>Snake</b>6 HP. Bites above its size.</span></div>
+      <div data-g="O"><span><b>Orc</b>10 HP. The hills are theirs.</span></div>
+      <div data-g="Z"><span><b>Zombie</b>16 HP. Slow to put down.</span></div>
+      <div data-g="B"><span><b>Bugbear</b>20 HP. The Waste's brute.</span></div>
+      <div data-g="H"><span><b>Hellhound</b>18 HP. Bites hard, hard to hurt.</span></div>
+      <div data-g="G"><span><b>Ghost</b>The vale's dead, on the way back up.</span></div>
+      <div data-g="U"><span><b>Ghoul</b>The hills' dead, on the way back up.</span></div>
+      <div data-g="W"><span><b>Wraith</b>The Deep's dead. They hit very hard.</span></div>
+      <div data-g="L"><span><b>Lich</b>The Ash Crypt's guardian.</span></div>
+      <div data-g="T"><span><b>Troll</b>The Black Keep's guardian.</span></div>
+      <div data-g="D"><span><b>Dragon</b>Asleep on the Deep's eighth floor.</span></div>
     </div>
+    <p class="player-note" style="margin-top:1rem">Each guardian has its kin's letter: the rat king is an <code>R</code>, the serpent an <code>S</code>, the chieftain a <code>K</code>, the warlord an <code>O</code>. The message line says which it is.</p>
     <div class="depths">
-      <div><b style="color:var(--glow)">DLVL 1 TO 3</b>Green, like the terminals of 1980.</div>
-      <div><b style="color:var(--amber)">DLVL 4 TO 6</b>Amber. You are a long way from the stairs up.</div>
-      <div><b style="color:var(--red)">DLVL 7 TO 9</b>Red, a shade darker on every floor.</div>
+      <div><b style="color:var(--glow)">GREEN</b>The vale's dungeons, and the Deep's first floors. The colour of the terminals of 1980.</div>
+      <div><b style="color:var(--amber)">AMBER</b>The hills' dungeons, and the Deep's middle floors.</div>
+      <div><b style="color:var(--red)">RED</b>The Waste's dungeons, and the bottom of the Deep, a shade darker on every floor.</div>
     </div>
     <p class="player-note" style="margin-top:1rem">Unless you would rather it stayed one colour: <a href="#options">OPTIONS</a>.</p>
   </div>
@@ -340,14 +384,15 @@ section p + p{margin-top:.8rem}
     <div class="feat">
       <div class="f"><b>Walk</b><span>Push the joystick and the @ takes one step. Hold it and the @ keeps walking. Push on a slant to go diagonally, but never into or out of a doorway.</span></div>
       <div class="f"><b>Explore</b><span>A room lights up the moment you step into it. In a corridor you see the eight squares around you, and the map keeps everything you have seen. The things in a room, and the monsters, show only while you are in it.</span></div>
-      <div class="f"><b>Fight</b><span>Walk into a monster to hit it. A monster wakes when it sees you, in your room or next to you, and follows you after that. Each turn you take, every monster awake takes one too. Every kill makes you tougher: your most hit points go up by 1 for a rat or a kobold, 2 for a snake or an orc, 3 for a zombie.</span></div>
-      <div class="f"><b>Arm yourself</b><span>Step on a <code>)</code> for a sword, one more point of attack. Step on a <code>[</code> for armour, one more point of defence. You start at 3 and 1, and each goes up to 9. Damage is attack less defence, plus nought to two, and never less than one.</span></div>
+      <div class="f"><b>Fight</b><span>Walk into a monster to hit it. A monster wakes when it sees you, in your room or next to you, and follows you after that. Each turn you take, every monster awake takes one too. Damage is attack less defence, plus nought to two, and never less than one.</span></div>
+      <div class="f"><b>Grow</b><span>You start with 12 hit points, attack 3 and defence 1. Each shard adds a point of attack and one of defence. Each guardian you kill adds to your most hit points. A rare <code>)</code> or <code>[</code> adds one more. Ordinary monsters give you nothing but the way past.</span></div>
       <div class="f"><b>Wait</b><span>Press the button anywhere but the stairs and you stand still for a turn. Let them come to you. Every 8 turns you get a hit point back.</span></div>
-      <div class="f"><b>Go down</b><span>Stand on the <code>&gt;</code> and press the button. The next floor is a new dungeon, and it starts dark. On floor 8 the dragon sleeps on the stairs: it has to go.</span></div>
-      <div class="f"><b>Climb out</b><span>Floor 9 has no stairs down, only the treasure <code>*</code>. Take it, and every <code>&lt;</code> leads up: each floor is just as you left it, and you come in on its stairs down. But the treasure wakes the dead: on every floor you climb into, the monsters are awake and wraiths rise, and a wraith is worth no hit points. Press the button on floor 1's <code>&lt;</code> and you are out, with your gold.</span></div>
-      <div class="f"><b>Die</b><span>At 0 hit points the game is over, and there is no saving it. A tombstone, then the button starts again from the top.</span></div>
-      <div class="f"><b>Read the screen</b><span>The top line is the message. The bottom line is your hit points, your gold, your attack <code>)</code> and defence <code>[</code>, and how deep you are. Everything between is the map.</span></div>
-      <div class="f"><b>The console</b><span>RESET starts again from the first floor. SELECT goes back to the title. The colour switch at B/W pauses the game, and back at colour it goes on. The left difficulty switch at A makes every monster hit one point harder; the right one at A makes you heal half as fast. Both are in OPTIONS too.</span></div>
+      <div class="f"><b>Go down</b><span>Stand on the <code>&gt;</code> and press the button. Every floor starts dark. The last floor of a dungeon has no stairs down, only its shard <code>*</code>, with the guardian asleep on it.</span></div>
+      <div class="f"><b>Climb out</b><span>With the shard, every <code>&lt;</code> leads up. Each floor is as you left it, but awake, and the dead rise in its empty rooms. Out of the first floor and you are home on the map.</span></div>
+      <div class="f"><b>Passwords</b><span>Each time you bring a shard home, the map shows a password of eight letters. It keeps your conquests, your hit points, attack, defence and gold. CONTINUE on the title takes it back.</span></div>
+      <div class="f"><b>Die</b><span>At 0 hit points the adventure is over. A tombstone, then the button starts a new one. Your last password starts you again outside the dungeon that killed you.</span></div>
+      <div class="f"><b>Read the screen</b><span>The top line is the message. The bottom line is your hit points, your gold, your attack <code>)</code> and defence <code>[</code>, and the floor you are on. Everything between is the map.</span></div>
+      <div class="f"><b>The console</b><span>RESET starts a new adventure. SELECT goes back to the title. The colour switch at B/W pauses the game, and back at colour it goes on. The left difficulty switch at A makes every monster hit one point harder; the right one at A makes you heal half as fast. Both are in OPTIONS too.</span></div>
     </div>
   </div>
 </section>
@@ -358,11 +403,11 @@ section p + p{margin-top:.8rem}
     <div class="two-grid">
       <img class="keyart" src="docs/img/options.png" width="640" height="424" alt="The options page in amber: DISPLAY SCANLINES, SOUND ON, PHOSPHOR AMBER with the mark next to it, WALK NORMAL, MONSTERS LEFT SWITCH, HEALING RIGHT SWITCH, and the keys under them" loading="lazy">
       <div>
-        <p>The title's second entry. Up and down choose a setting, left and right change it, and it takes effect at once. The cartridge keeps your choices until the power goes off.</p>
+        <p>The title's third entry. Up and down choose a setting, left and right change it, and it takes effect at once. The cartridge keeps your choices until the power goes off.</p>
         <div class="feat" style="margin-top:1rem">
           <div class="f"><b>Display</b><span>SCANLINES: the whole screen every frame, each dot a scanline tall. FLICKER: half the screen a frame, each dot two scanlines tall and solid, best with a glowing tube or an emulator's phosphor blending.</span></div>
           <div class="f"><b>Sound</b><span>ON or OFF.</span></div>
-          <div class="f"><b>Phosphor</b><span>BY DEPTH (green, then amber, then red as you go down), or always GREEN, AMBER or WHITE, the colours real terminals came in.</span></div>
+          <div class="f"><b>Phosphor</b><span>BY DEPTH (each region in its colour, and the Deep from green to amber to red as you go down), or always GREEN, AMBER or WHITE, the colours real terminals came in.</span></div>
           <div class="f"><b>Walk</b><span>How fast a held stick walks: NORMAL, FAST or SLOW.</span></div>
           <div class="f"><b>Monsters</b><span>LEFT SWITCH (the console's left difficulty switch decides), NORMAL, or HARD: every monster hits one point harder.</span></div>
           <div class="f"><b>Healing</b><span>RIGHT SWITCH (the right difficulty switch decides), NORMAL (a hit point every 8 turns), or SLOW (every 16).</span></div>
@@ -376,7 +421,7 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>HOW IT FITS</h2>
     <div class="feat">
-      <div class="f"><b>No processor in the cartridge</b><span>32K of program in 2K slices and 10K of memory in 1K banks, one for the picture and one for each of the nine floors, so every floor stays as you left it, in the 3E cartridge format from the 1980s. No ARM chip, no help. The console's own 6507 at 1.19 MHz does all of it.</span></div>
+      <div class="f"><b>No processor in the cartridge</b><span>32K of program in 2K slices and 10K of memory in 1K banks, one for the picture and one for each floor of a dungeon, so every floor stays as you left it, in the 3E cartridge format from the 1980s. A whole world, with room to spare. No ARM chip, no help. The console's own 6507 at 1.19 MHz does all of it.</span></div>
       <div class="f"><b>A picture of 96 by 80</b><span>The console can draw 48 sharp dots across a scanline, and the screen needs 96. So every row of dots is two scanlines: the top one draws every other strip of 8 dots, and the bottom one, with the sprites moved 8 dots right and back again, draws the rest. The whole screen, every frame, with no flicker, and a terminal's scanlines for free. The old way, half the screen a frame, is still there in OPTIONS.</span></div>
       <div class="f"><b>Only what changed</b><span>The screen is 26 half lines of 12 characters. A step marks the half lines it touches, and the cartridge redraws those in the spare time of the next few frames, so walking never slows the picture.</span></div>
       <div class="f"><b>Every frame counted</b><span>A test plays the cartridge in a cycle-exact model of the console and reads the letters back off the screen after every step, checking each frame is 262 lines.</span></div>
@@ -387,11 +432,11 @@ section p + p{margin-top:.8rem}
 <section id="next">
   <div class="container">
     <h2>STILL TO COME</h2>
-    <p>Prototype 8 is the whole game, from the first room to the daylight, and the way home is a fight. Next, it becomes a world.</p>
+    <p>Prototype 9 is the whole world: six dungeons, the Deep, passwords and a manual. What is left is polish, and playing it a lot.</p>
     <div class="feat todo" style="margin-top:1.3rem">
-      <div class="f"><b>A map of the world</b><span>The title becomes a chart of the land, drawn in dots like the maps in old fantasy books, and you choose where to go.</span></div>
-      <div class="f"><b>Places with names</b><span>Three regions, a green vale, amber hills and a red dark realm, with two dungeons in each. Every dungeon is the same place each time you go in, with its own guardian at the bottom.</span></div>
-      <div class="f"><b>One hero, and the Deep</b><span>Your hit points, sword and armour go with you from dungeon to dungeon. Conquer enough of them and the Phosphor Deep opens: nine floors, new every time, the dragon and the treasure.</span></div>
+      <div class="f"><b>Playing it</b><span>The numbers were tuned by a simulated hero that plays carelessly. People will find what it missed.</span></div>
+      <div class="f"><b>Sound</b><span>A few more noises: a guardian waking, the dead rising, the road home.</span></div>
+      <div class="f"><b>A real cartridge</b><span>Testing on a console, through a Harmony cartridge, on a real tube.</span></div>
     </div>
   </div>
 </section>
@@ -400,7 +445,8 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/phosphor-deep-prototype-8.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 8, the whole game: nine random floors, swords and armour, monsters that chase you and fight, the dragon, the treasure, and the climb back out with the dead rising. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="downloads/phosphor-deep-prototype-9.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 9, the world: a map of three regions, six dungeons that are the same place every time, the Phosphor Deep that never is, passwords, and the climb back out of every one with the dead rising. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="https://github.com/retroverse-studios/phosphor-deep/blob/main/MANUAL.md"><b>&#9776; The manual</b><span>The story of the Phosphor, the world map, every control, the dungeons and their guardians, passwords, hints, and a page to write your passwords on.</span></a>
       <a href="downloads/phosphor-deep-prototype-1.bin" download><b>&#9660; Prototype 1</b><span>The same game as it was first, drawing half the screen a frame at 30 Hz. Turn on Stella's phosphor mode for it.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the Python tools that make the level and the font, and the tests. MIT licence.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep"><b>On GitHub</b><span>The code, the design notes, and the way to build it: <code>make</code>, then <code>make run</code>.</span></a>
@@ -414,7 +460,7 @@ section p + p{margin-top:.8rem}
     <h2>STANDING ON GIANTS</h2>
     <div class="thanks">
       <div><b>ROGUE</b>Michael Toy, Glenn Wichman and Ken Arnold wrote Rogue around 1980, on Unix terminals, and gave a whole kind of game its name. The lit rooms, the dark corridors, the rule about doorways, the tombstone, and going down for a prize and carrying it back up all come from it. Phosphor Deep is a tribute and has no connection with them.</div>
-      <div><b>NETHACK</b>The NetHack DevTeam's NetHack, first released in 1987 and grown from Jay Fenlason's Hack, has kept Rogue's screen alive ever since. From it comes the idea that the way home with the prize should be harder than the way down: hold NetHack's Amulet and the Wizard of Yendor will not stay dead. Here it is the dead of every floor. No connection with the DevTeam either.</div>
+      <div><b>NETHACK</b>The NetHack DevTeam's NetHack, first released in 1987 and grown from Jay Fenlason's Hack, has kept Rogue's screen alive ever since. From it come monsters that share a letter with their kind, so a rat king is still an R, and the idea that the way home with the prize should be harder than the way down: hold NetHack's Amulet and the Wizard of Yendor will not stay dead. Here it is the dead of every floor. No connection with the DevTeam either.</div>
       <div><b>THE LAB KIT</b>The 96 by 80 picture, the font and the cartridge's frame come from our <a href="https://github.com/retroverse-studios/atari-lab-kit">Atari lab kit</a>, the same base as <a href="https://still-life.retroverse.studio">Still Life</a> and <a href="https://hands-on-ai.retroverse.studio">Hands-on AI Lab</a>.</div>
     </div>
   </div>
@@ -438,16 +484,28 @@ section p + p{margin-top:.8rem}
   // The phosphor for each depth (DepthCol in src/rooms/deep.inc), as Stella shows it.
   var DEPTH=[null,[111,210,111],[111,210,111],[92,186,92],[210,164,74],[210,164,74],[187,142,56],[200,72,72],[184,50,50],[162,32,32]];
   var W=24, H=11, SW=96, SH=80;
-  // The monsters (tools/mkdata.py): name, letter, HP, attack, defence, and
-  // what a kill adds to the most HP; and by depth, the chance in 8 of one in
-  // a room, the first kind and how many kinds. The dragon sleeps on level 8's
-  // stairs; level 9 has the treasure in their place. With the treasure, each
-  // level entered again stirs: its monsters wake, and wraiths rise.
-  var MONSTERS=[['RAT','R',3,1,0],['KOBOLD','K',5,2,0],['SNAKE','S',6,3,1],['ORC','O',10,4,1],['ZOMBIE','Z',16,4,2],['WRAITH','W',11,8,2],['DRAGON','D',35,6,2]];
-  var GAIN=[1, 1, 2, 2, 3, 0, 3], WRAITH=5, DRAGON=6, DRAGON_DEPTH=8, LAST=9, CLIMB_CHANCE=4;
-  var CHANCE=[4, 4, 4, 5, 5, 6, 6, 6, 7, 7], FIRST=[0, 0, 0, 0, 1, 2, 2, 3, 3, 3], KINDS=[2, 2, 2, 3, 3, 3, 3, 2, 2, 2];
-  var TOMB=['', '         ________', '        |        |', '        |  REST  |', '        |   IN   |', '        |  PEACE |', '        |        |', '        |  $efgh |', '        | DLVL i |', '     ___|________|___', '   KILLED BY THE n'];
-  var WIN=['', '          .  |  .', '           .---.', '       -- (  *  ) --', "           '---'", "          '  |  '", '', '   OUT OF THE DEEP AND', '   INTO THE DAYLIGHT,', '   WITH THE TREASURE', '   AND $efgh IN GOLD.'];
+  // The Phosphor Deep, played by a veteran with all six shards. The monsters
+  // (tools/mkdata.py): name, letter, HP, attack, defence; and by row (the
+  // floor plus the Deep's ROW_ADD), the chance in 8 of one in a room, the
+  // first kind and how many kinds. The dragon sleeps on floor 8's stairs;
+  // floor 9 has the Phosphor in their place. With it, each floor entered
+  // again stirs: its monsters wake, and wraiths rise (fewer, for the two
+  // shards beyond the four that opened the Deep). Kills here add no HP.
+  var MONSTERS=[['RAT','R',3,1,0],['KOBOLD','K',5,2,0],['SNAKE','S',6,3,1],['ORC','O',10,4,1],['ZOMBIE','Z',16,5,2],['BUGBEAR','B',20,8,3],['HELLHOUND','H',18,9,3],['WRAITH','W',12,11,3],['DRAGON','D',42,13,4]];
+  var WRAITH=7, DRAGON=8, DRAGON_DEPTH=8, LAST=9;
+  var ROW_ADD=3, ROW_MAX=11, CLIMB_CHANCE=4 - 2;   // (six shards: two beyond the four)
+  var CHANCE=[4, 4, 4, 5, 5, 6, 6, 6, 7, 7, 7, 7], FIRST=[0, 0, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5], KINDS=[2, 2, 3, 3, 2, 3, 2, 2, 2, 3, 2, 2];
+  var TOMB=['', '         ________', '        |        |', '        |  REST  |', '        |   IN   |', '        |  PEACE |', '        |        |', '        |  $efgh |', '        | DLVL i |', '     ___|________|___', ' KILLED BY THE n'];
+  var WIN=['', '          .  |  .', '           .---.', '       -- (  *  ) --', "           '---'", "          '  |  '", '', '   OUT OF THE DEEP AND', '   INTO THE DAYLIGHT,', '   WITH THE PHOSPHOR', '   AND $efgh IN GOLD.'];
+  // The world map first (tools/mkmap.py: its 96 by 54 dots, a row of 24 hex
+  // digits each, with the veteran's six flags), the chosen dungeon's 5 by 5
+  // mark blinking (16 frames inverted, 16 plain) as it walks the road to the
+  // Deep, and the lines the cartridge writes under it (tools/mkdata.py).
+  var CHART='0000000000000000000000000000000000000000000000001220000000000000000000001a20000000000000000000001e10000000000000000000001610000000000000000000000010000000000000100000000420000000001c00280020000c20000007002200440050000640000008804100820088000540000010438000000f04000080000000030000000c0000008000000002001c0008000000400000000200220008000018200000001f004100540000041000001c110000007c00000008000022110000005400000008000041110000004400000008000000110000007c00000610000000400000000000000110000000010000000180000020000001000000002140000020007ce0f8e0008002608000200183c70700014044122018100e00f800200720002000040810009000000c908000000004600380001010408003e00005800440e000e001c00410000e0005411008c0022049c806080404420800800510aa2801100e038000008000004aa800110e000000028003000a2800238490020007c0050099c8002381c0070005400a80641018410fc2070007c0104093e004400c87020002900701080000400907000000000602040000200802000000040400000000200000200000010400000006103800700070000800000001087c00700088001c00000000087c00200104000800000000040000000000000800080000060020000000003e00140018cf0070000000000000220004370070081c00e000004100001200201c22011000000000002040001c410209000800000020e00808000002801400000640e01c00000004402200000140401c0000000820410000008000080000000000000000000000000000000000000000000000000000000000000000';
+  var SITES=[[19, 40], [31, 28], [45, 16], [55, 33], [68, 41], [75, 16], [88, 30]];
+  var SITE_NAME=['THE OLD BARROW', 'THE SUNKEN WELL', 'THE COPPER MINE', 'THE GOBLIN WARREN', 'THE ASH CRYPT', 'THE BLACK KEEP', 'THE PHOSPHOR DEEP'];
+  var REGION=['THE GREEN VALE', 'THE AMBER HILLS', 'THE EMBER WASTE', 'FAR BEYOND THE WASTE'];
+  var MAP_FIRST=48, MAP_STEP=32, MAP_ENTER=48 + 32 * 5 + 96;   // frames: on the Barrow, a step, then the Deep
 
   // ---- the legend: draw each glyph as dots
   function glyphSvg(ch) {
@@ -510,7 +568,7 @@ section p + p{margin-top:.8rem}
     function spot(n) { var r = rooms[n]; return [r[0] + 1 + rand(r[2] - r[0] - 1), r[1] + 1 + rand(r[3] - r[1] - 1)]; }
     var st = spot(tr); m[st[1]][st[0]] = depth === LAST ? '*' : '>';
     var start = spot(sr), things = [];
-    [['$', 6], ['$', 6], ['!', 8], [')', 12], ['[', 12]].forEach(function (t) {
+    [['$', 6], ['$', 6], ['!', 8], [')', 48], ['[', 48]].forEach(function (t) {
       var n = rand(t[1]);
       if (n < 6) {
         var p = spot(n);
@@ -523,8 +581,9 @@ section p + p{margin-top:.8rem}
       if (depth === DRAGON_DEPTH && c === tr) {
         MONS.push({ x: st[0], y: st[1], k: DRAGON, hp: MONSTERS[DRAGON][2], awake: 0, shown: 0 }); continue;
       }
-      if (rand(8) >= CHANCE[depth]) { MONS.push(null); continue; }
-      var k = FIRST[depth] + rand(KINDS[depth]), q = spot(c);
+      var row = Math.min(depth + ROW_ADD, ROW_MAX);
+      if (rand(8) >= CHANCE[row]) { MONS.push(null); continue; }
+      var k = FIRST[row] + rand(KINDS[row]), q = spot(c);
       MONS.push({ x: q[0], y: q[1], k: k, hp: MONSTERS[k][2], awake: 0, shown: 0 });
     }
     m[start[1]][start[0]] = '<';             // the stairs up, where the player came in
@@ -563,8 +622,14 @@ section p + p{margin-top:.8rem}
   // ---- a game that plays itself, by the cartridge's rules (tools/rules.py)
   var G;
   function newGame() {
-    G = { hp: 12, hpmax: 12, gold: 0, depth: 1, turns: 0, atk: 3, def: 1, got: 0, levels: {} };
-    newLevel(); G.msg = 'WELCOME, ADVENTURER!'; G.wait = 90;
+    G = { hp: 40, hpmax: 40, gold: 600, depth: 1, turns: 0, atk: 9, def: 8, got: 0, levels: {} };   // a veteran: six shards
+    G.map = 1; G.t = 0; G.site = 0;          // on the world map, the Old Barrow chosen
+  }
+  function mapTick() {                       // the stick, a dungeon at a time, then fire
+    G.t++;
+    if (G.t >= MAP_ENTER) { G.map = 0; newLevel(); G.msg = 'INTO THE DARK YOU GO.'; G.wait = 90; return; }
+    var s = Math.min(Math.floor((G.t - MAP_FIRST) / MAP_STEP) + 1, 6);
+    if (s > G.site) { G.site = s; G.since = G.t; }
   }
   function newLevel() {
     makeLevel(1 + Math.floor(Math.random() * 65535), G.depth);
@@ -626,9 +691,8 @@ section p + p{margin-top:.8rem}
     if (attack >= 0) {
       var a = MONS[attack];
       a.hp -= damage(G.atk, MONSTERS[a.k][4]);
-      if (a.hp <= 0) {                       // a kill: the most HP grows, the tougher the more
+      if (a.hp <= 0) {                       // a kill
         MONS[attack] = null; say('YOU KILL THE n.', a.k);
-        G.hpmax = Math.min(G.hpmax + GAIN[a.k], 99); G.hp = Math.min(G.hp + GAIN[a.k], 99);
       } else { a.awake = 1; say('YOU HIT THE n.', a.k); }
       G.wait = 20;
     }
@@ -667,6 +731,7 @@ section p + p{margin-top:.8rem}
     return list[0];
   }
   function tick() {
+    if (G.map) { mapTick(); return; }
     if (G.wait > 0) { G.wait--; return; }
     if (G.dead || G.won) { newGame(); return; }
     if (G.descend) {
@@ -698,7 +763,7 @@ section p + p{margin-top:.8rem}
     else if (c === '!') { G.hp = G.hpmax; G.taken[G.y * W + G.x] = 1; G.msg = 'YOU FEEL BETTER.'; G.wait = 50; }
     else if (c === ')') { G.atk = Math.min(G.atk + 1, 9); G.taken[G.y * W + G.x] = 1; G.msg = 'A SWORD: ATTACK UP TO ' + G.atk + '.'; G.wait = 60; }
     else if (c === '[') { G.def = Math.min(G.def + 1, 9); G.taken[G.y * W + G.x] = 1; G.msg = 'ARMOUR: DEFENCE UP TO ' + G.def + '.'; G.wait = 60; }
-    else if (c === '*') { G.got = 1; G.gold += 1000; G.taken[G.y * W + G.x] = 1; G.msg = 'THE TREASURE! CLIMB OUT!'; G.wait = 100; }
+    else if (c === '*') { G.got = 1; G.gold += 1000; G.taken[G.y * W + G.x] = 1; G.msg = 'THE PHOSPHOR! CLIMB OUT!'; G.wait = 100; }
     else if (c === '>' && !G.got) { G.msg = 'STAIRS. FIRE TO DESCEND.'; G.wait = 70; G.descend = 1; }
     else if (c === '<' && G.got) { G.msg = G.depth === 1 ? 'DAYLIGHT! FIRE TO LEAVE.' : 'STAIRS. FIRE TO CLIMB.'; G.wait = 70; G.climb = 1; }
     turn(-1);
@@ -717,8 +782,31 @@ section p + p{margin-top:.8rem}
     }
   }
   function pad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
+  function drawMap() {
+    for (var y = 0; y < 54; y++) for (var x = 0; x < SW; x++)
+      dots[y * SW + x] = parseInt(CHART[24 * y + (x >> 2)], 16) >> (3 - (x & 3)) & 1;
+    if (Math.floor((G.t - (G.since || 0)) / 16) % 2 === 0) {   // the chosen mark, inverted
+      var c = SITES[G.site];
+      for (var j = -2; j <= 2; j++) for (var i = -2; i <= 2; i++) dots[(c[1] + j) * SW + c[0] + i] ^= 1;
+    }
+    var deep = G.site === 6;
+    text(9, REGION[deep ? 3 : G.site >> 1]);
+    text(10, SITE_NAME[G.site]);
+    text(11, deep ? '9 FLOORS. FIRE TO ENTER.' : 'CONQUERED. SHARD TAKEN.');
+    text(12, 'HP' + pad(G.hp, 2) + '/' + pad(G.hpmax, 2) + ' $' + pad(G.gold, 4) + ' )' + G.atk + ' [' + G.def + '  *6');
+  }
   function draw() {
     dots.fill(0);
+    if (G.map) drawMap(); else draw2();
+    var col = DEPTH[G.map ? 1 : G.depth], d = img.data;
+    for (var i = 0; i < dots.length; i++) {
+      var on = dots[i];
+      d[4 * i] = on ? col[0] : 0; d[4 * i + 1] = on ? col[1] : 0; d[4 * i + 2] = on ? col[2] : 0; d[4 * i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    tv.style.setProperty('--tvglow', 'rgba(' + col.join(',') + ',.22)');
+  }
+  function draw2() {                         // a floor, the tomb or the daylight
     text(0, G.msg);
     for (var y = 0; y < H; y++) {
       var s = '';
@@ -731,13 +819,6 @@ section p + p{margin-top:.8rem}
       text(1 + y, s);
     }
     text(12, 'HP' + pad(G.hp, 2) + '/' + pad(G.hpmax, 2) + ' $' + pad(G.gold, 4) + ' )' + G.atk + ' [' + G.def + ' DL ' + G.depth);
-    var col = DEPTH[G.depth], d = img.data;
-    for (var i = 0; i < dots.length; i++) {
-      var on = dots[i];
-      d[4 * i] = on ? col[0] : 0; d[4 * i + 1] = on ? col[1] : 0; d[4 * i + 2] = on ? col[2] : 0; d[4 * i + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-    tv.style.setProperty('--tvglow', 'rgba(' + col.join(',') + ',.22)');
   }
 
   newGame();

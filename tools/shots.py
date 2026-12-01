@@ -6,9 +6,12 @@ on every frame (the kit's scanlines), so one frame is what the eye sees.
     python3 tools/shots.py            writes docs/img/*.png
 
 Every level is made at random, from the frame the player went down on, so
-the route can't be planned in advance. Two games: one played to the end
-(down to the dragon and the treasure, and back up and out), and one that
-goes down until it dies, for the tombstone. The game is played first in the
+the route can't be planned in advance (the Deep's), or is the same every
+time but its fights are not (the lesser dungeons'). Three games: a new
+hero through the Old Barrow (the map, the floors, the rat king, the shard,
+the ghosts on the way up, and the password); a veteran's password on the
+CONTINUE screen and the Phosphor Deep to the end; and a new hero sent into
+the Black Keep to die, for the tombstone. The game is played first in the
 kit's 6507 (kit/tools/labtest.py), where the level and the monsters can be
 read from cartridge RAM: each walk is planned from the tiles there, a step
 at a time, with the cartridge's movement rules (eight ways, passable tiles
@@ -94,10 +97,10 @@ class Play:
                 and ram[32 * 4 + mkdata.MON_COL + n] & mkdata.SHOWN]
         if not self.chance:
             return
-        if "fight" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) and seen \
+        if "fight" not in self.shots and self.z("DUNGEON") == 0 and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) and seen \
                 and self.hp() >= 6 and self.z("DEPTH") >= 2:
             self.shot("fight")
-        if "gear" not in self.shots and msg in (sym["MSG_SWORD"], sym["MSG_ARMOUR"]) and self.z("DEPTH") >= 2:
+        if "gear" not in self.shots and self.z("DUNGEON") == 0 and msg in (sym["MSG_SWORD"], sym["MSG_ARMOUR"]) and self.z("DEPTH") >= 2:
             self.shot("gear")
         if "dragon" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
                 and self.z("MNAME") == mkdata.DRAGON and self.z("DEPTH") == mkdata.DRAGON_DEPTH:
@@ -105,6 +108,12 @@ class Play:
         if "risen" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
                 and self.z("MNAME") == mkdata.WRAITH:
             self.shot("risen")
+        if "guardian" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
+                and self.z("MNAME") == mkdata.DUNGEONS[0][4] and self.z("DUNGEON") == 0:
+            self.shot("guardian")
+        if "climb" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) \
+                and self.z("MNAME") == mkdata.GHOST:
+            self.shot("climb")
 
     def shot(self, name):
         f = self.lab.n - GAP + SETTLE
@@ -214,7 +223,7 @@ class Play:
         """Wait (fire) until HP is at `most` or a monster comes; never on
         stairs, where fire is not a wait."""
         t = self.tiles()[self.z("PY")][self.z("PX")]
-        if t == gen.T_STAIRS or (t == gen.T_UP and self.z("GOT")):
+        if t == gen.T_STAIRS or (t == gen.T_UP and self.z("WORLD") & 0x80):
             return
         for _ in range(400):
             if self.hp() >= most or self.seen():
@@ -260,67 +269,122 @@ class Play:
         return ram[32 * mkdata.REC_ROW + col], ram[32 * mkdata.REC_ROW + col + 1]
 
 
-def to_end(p):
-    """The first game: to the end. Its shots, and the frame it ends on."""
+def floor(p, last=False, shot=None):
+    """Down the stairs onto the next floor, and across it to its stairs (on
+    the last, to its prize, its guardian fought on the way)."""
+    def play():
+        p.press("F")
+        p.settle()
+        if shot:
+            p.run_to(p.lab.n + GAP)
+            p.shot(shot)
+        p.ready()
+        if last:
+            p.rest(p.hpmax())                  # all the HP there is, then the guardian
+        p.to(p.record(mkdata.REC_DOWN))
+    p.stretch(play)
+
+
+def climb(p, floors):
+    """Up, floor by floor, and out of the first: on each, what is in sight
+    fought and the HP rested back before the stairs."""
+    for _ in range(floors - 1):
+        def up():
+            p.fight()
+            p.rest(p.hpmax())
+            p.to(p.record(mkdata.REC_UP))
+            p.press("F")
+            p.settle()
+        p.stretch(up)
+    def out():
+        p.fight()
+        p.rest(p.hpmax())
+        p.to(p.record(mkdata.REC_UP))
+        p.press("F")
+    p.stretch(out)
+
+
+def barrow(p):
+    """A new hero through the Old Barrow, and home with the shard."""
     p.shots["title"] = 40
     p.screens[40] = None
     p.run_to(60)
 
-    def first():                               # the title's first entry: the game
+    def first():                               # NEW ADVENTURE: the map, then in
+        p.press("F")
+        p.run_to(p.lab.n + 80)
+        p.shot("map")
         p.press("F")
         p.settle()
         p.shot("start")
-        gold = p.nearest(gen.T_GOLD)
-        if gold:
-            p.walk(gold)
-            p.shot("gold")
         p.ready()
-        p.to(p.find(gen.T_STAIRS)[0])
-        p.shot("stairs")
+        p.to(p.record(mkdata.REC_DOWN))
     p.stretch(first)
-    p.down("down")                             # to depth 2
-    p.down()                                   # 3
-    p.down()                                   # 4, the first amber one
-    p.shot("amber")
-    for _ in range(3):                         # to depth 7's stairs
-        p.down()
+    last = mkdata.DUNGEONS[0][2]
+    for depth in range(2, last):
+        floor(p)
+    floor(p, last=True)                        # the rat king, asleep on the shard
+    p.shot("shard")
+    climb(p, last)
+    p.run_to(p.lab.n + 100)
+    assert p.z("RST") == 4 and p.z("WORLD") == 1, "not home with the shard"
+    p.shot("password")
+    for name in ("map", "start", "fight", "guardian", "shard", "climb", "password"):
+        assert name in p.shots, f"no {name} shot"
 
-    def dragon():                              # depth 8, the first red one: the dragon
+
+# A hero who has conquered all six: what their password holds.
+VETERAN = (0b111111, 40, 9, 8, 600)
+
+
+def deep(p):
+    """CONTINUE with a veteran's password, and the Phosphor Deep to the end."""
+    import password
+    p.run_to(60)
+    word = password.make(*VETERAN)
+
+    def start():
+        p.press("D")                           # CONTINUE
         p.press("F")
-        p.settle()
-        p.shot("deep")
-        p.ready()
-        p.rest(p.hpmax())                      # all the HP there is, then the dragon
-        stairs = p.record(mkdata.REC_DOWN)
-        p.to(stairs)
-    p.stretch(dragon)
-
-    def vault():                               # depth 9: the treasure
+        p.run_to(p.lab.n + 40)
+        for c in word:                         # the password, a letter at a time
+            k = password.ALPHABET.index(c)
+            for _ in range(k if k <= 16 else 32 - k):
+                p.press("U" if k <= 16 else "D")
+            p.press("R")
+        p.run_to(p.lab.n + 20)
+        p.shot("continue")
+        p.press("F")                           # the map, all six flags
+        p.run_to(p.lab.n + 90)
+        p.press("L")                           # round to the Deep
+        p.run_to(p.lab.n + 30)
+        p.shot("world")
         p.press("F")
         p.settle()
         p.ready()
         p.to(p.record(mkdata.REC_DOWN))
-        p.shot("treasure")
-    p.stretch(vault)
-    for _ in range(mkdata.LAST_DEPTH - 1):     # up, level by level
-        def climb():
-            p.to(p.record(mkdata.REC_UP))
-            p.press("F")
-            p.settle()
-        p.stretch(climb)
-    p.to(p.record(mkdata.REC_UP))              # and out
-    p.press("F")
+    p.stretch(start)
+    for depth in range(2, mkdata.DRAGON_DEPTH):
+        floor(p)
+    floor(p, last=True, shot="deep")           # the dragon, asleep on the stairs
+    floor(p)                                   # the Phosphor
+    p.shot("phosphor")
+    climb(p, mkdata.LAST_DEPTH)
     assert p.z("RST") == 3, "the player did not get out"
     p.run_to(p.lab.n + 100)
     p.shot("win")
-    for name in ("start", "gold", "stairs", "down", "fight", "gear", "amber", "deep", "dragon", "treasure", "risen", "win"):
+    for name in ("continue", "world", "deep", "dragon", "phosphor", "win"):
         assert name in p.shots, f"no {name} shot"
 
 
 def to_death(p):
-    """The second game: down, fighting, till it dies. The tombstone."""
+    """A new hero into the Black Keep, fighting till it dies: the tombstone."""
     p.chance = False
     p.run_to(60)
+    p.press("F")
+    p.run_to(p.lab.n + 80)
+    for _ in range(5):                         # along the road to the Black Keep
+        p.press("R")
     p.press("F")
     p.settle()
     for _ in range(400):
@@ -343,7 +407,8 @@ def to_death(p):
 
 
 def pictures(p):
-    """The checker plays the same presses and takes the pictures; they must
+    """(python3 tools/shots.py [barrow] [deep] [to_death] plays only those.)
+    The checker plays the same presses and takes the pictures; they must
     read as the 6507's screens did. True if they all do."""
     end = max(p.shots.values()) + 5
     p.run_to(end)
@@ -366,7 +431,14 @@ def pictures(p):
     for name, n in p.shots.items():
         png = ROOT / f"build/phosphor-deep-f{n}.png"
         seen = screen_text.read([str(png)])
-        if name != "title" and seen != p.screens[n]:    # (the title's lines are 8 dots apart)
+        want = p.screens[n]
+        if name in MAPS:                           # (the chart throws the reader's lines out:
+            text = "\n".join(want[9:13] if name != "continue" else want[5:6])   # (the four under it must be there, in order;
+                                                                    # the CONTINUE screen's password line)
+            differ = text not in "\n".join(seen)
+        else:
+            differ = name != "title" and seen != want   # (the title's lines are 8 dots apart)
+        if differ:
             same = False
             print(f"{name}: the checker and the 6507 differ at frame {n}")
             for a, b in zip(seen, p.screens[n]):
@@ -378,13 +450,16 @@ def pictures(p):
     return same
 
 
+MAPS = ("map", "password", "world", "continue")
+
+
 def main():
-    p = Play()
-    to_end(p)
-    same = pictures(p)
-    q = Play()
-    to_death(q)
-    same = pictures(q) and same
+    same = True
+    stories = [s for s in (barrow, deep, to_death) if len(sys.argv) < 2 or s.__name__ in sys.argv[1:]]
+    for story in stories:
+        p = Play()
+        story(p)
+        same = pictures(p) and same
 
     # the options page, the phosphor set to amber
     args = ["node", str(CHECK), str(ROM), "--cart", "3E", "--frames", "260", "--shots", "250",
