@@ -20,6 +20,8 @@ These override the sections below where they disagree.
 
 **Options (prototype 3).** The title's second entry is an options page: display (scanlines or flicker, the kit's `KIT_DISPLAY_SWITCH`), sound on or off, the phosphor (by depth, or fixed green, amber or white) and walk speed (normal 14/6 frames, fast 10/3, slow 20/10). The colour switch at B/W pauses. Settings live in zero page ahead of the rooms' variables and last until power off; a SaveKey is not worth it yet.
 
+**The ending and the difficulty switches (2026-12-01).** The dungeon is 9 levels. DLVL 1-7 are ordinary levels. DLVL 8 is the dragon's: its stairs down are guarded by the dragon. DLVL 9 is the treasure vault, a small level with the treasure and no stairs down. Taking the treasure turns the game round: each level now has up stairs (`<`) where the player came in, and the player climbs DLVL 9 to 1 and out. Every level is kept as it was left, each in its own cartridge RAM bank (bank = DEPTH, 1-9; about 30 banks are free), so dead monsters stay dead and taken gold stays taken. Climbing out with the treasure shows a win screen with the score; dying anywhere shows the tombstone with the score. The score is the gold, plus the treasure's worth if carried, plus a bonus for escaping. The console's two difficulty switches each also get a row on the options page, so they can be found and set without knowing the console (in an emulator they are just keys): SWITCH (the default: the console switch decides), NORMAL or HARD. Left at A or HARD: monsters hit 1 harder (prototype 5). Right at A or HARD: proposed, slow healing (1 HP every 16 turns, not 8). The options are in zero page, which is full, so they will be packed into one byte or moved to a cartridge RAM bank.
+
 - **Cartridge: 8K F8 with SuperChip** (8K ROM, 128 bytes extra RAM, no ARM). 16K F6SC is the fallback if ROM runs out. E7 and 3E+ are dropped.
 - **Kernel: pair tables, no pixel buffer.** Every pair of glyphs is pre-drawn in ROM. Each text row is the classic 6-pointer score loop, with pointers set during the 2 blank lines between rows. The same kernel sits at the same address in both banks, so switching bank between rows switches glyph set: bank 1 = map glyphs, bank 0 = status digits and messages.
 - **Screen: 16 rows x 12 columns.** 1 message row, 13 map rows, 2 status rows. 3x5 glyphs, each glyph row 2 scanlines tall. Colour per row, set at runtime.
@@ -132,7 +134,7 @@ Opening a door by bumping it turns it into floor (an open door needs no extra gl
 
 ## Game design
 
-The game is a descent through 8 levels to a final dragon, with permadeath and a fresh dungeon every run.
+The game is a descent through 8 levels to a dragon, past it to the treasure on level 9, and the climb back out, with permadeath and a fresh dungeon every run.
 
 **Dungeon generation.** Each level is 32 x 24 tiles, stored at 4 bits per tile (384 bytes). The generator is seeded from a frame counter sampled when the player first presses fire, so no real random source is needed.
 
@@ -160,7 +162,7 @@ These numbers are a starting point for playtesting, not tuned values.
 
 **Items.** Gold `$` adds to the score. A potion `!` heals 8 HP. A weapon `)` raises attack by 1, and armour `[` raises defence by 1. Items are used on pickup, so there is no inventory screen.
 
-**Win and lose.** Kill the dragon on level 8 and the game shows a win screen with the score. At 0 HP it shows a death screen with depth and score, and fire restarts.
+**Win and lose.** Kill the dragon on level 8, take the treasure on level 9, and climb back out of level 1: the game shows a win screen with the score. At 0 HP it shows the tombstone with depth and score, and fire restarts. See the ending's decision above.
 
 ## Controls
 
@@ -237,8 +239,9 @@ Each milestone ends in something you can see running in Stella, and milestone 0 
 4. **M3, generator.** Random rooms and corridors, stairs, and a new level on descent. *Done in prototype 4.*
 5. **M4, monsters and combat.** The monster table, simple chase AI, bump combat, death screen. *Done in prototype 5.*
 6. **M5, items and fog.** Gold, potions, gear, field of view and remembered tiles.
-7. **M6, polish.** Win screen, title screen, B/W phosphor toggle, a few beeps, tuning of numbers.
-8. **Stretch.** PAL build, hidden doors and searching, more monster types, a high-score screen.
+7. **M6, the ending.** The dragon on level 8, the treasure vault on level 9, kept levels and up stairs for the climb out, the win screen and the score, and the difficulty switches on the options page.
+8. **M7, polish.** Title screen, a few beeps, tuning of numbers.
+9. **Stretch.** PAL build, hidden doors and searching, more monster types, a high-score screen.
 
 ## Risks and open questions
 
@@ -255,6 +258,5 @@ Each milestone ends in something you can see running in Stella, and milestone 0 
 - Real hardware or emulator only? That decides whether the mapper must be one your flash cart supports.
 - Green, amber, or both as the phosphor colour?
 - Is a 12-column map window acceptable, or is the 6-column 8x8 glyph mode (bigger letters, smaller map) worth considering?
-- Should the dungeon be shorter (4 levels) for a first playable?
 
 The figures in this spec (cycle counts, RAM sizes, mapper details) are my estimates from general 2600 knowledge. Check them against Stella's documentation and the AtariAge programming guides before treating them as fixed.
