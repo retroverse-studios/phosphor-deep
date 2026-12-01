@@ -9,14 +9,17 @@
 ;
 ; Fog is Rogue's: a room is shown whole when you step into it (its tiles
 ; get the seen bit), and the 8 tiles round you are seen as you walk, which
-; is how corridors appear.
+; is how corridors appear. Seen tiles are remembered, but the things in a
+; room (gold, potions, gear) are shown only while you are in it: elsewhere
+; they show as floor. Rooms never touch, so stepping in or out of one is
+; always from or to a corridor, and the room is redrawn (PENDLIGHT) then.
 ;
 ; A move, an attack or a wait starts a turn: the monsters' moves, a unit
 ; each, in the level slice (turn.inc), before anything more is drawn.
 ; Monsters are drawn over the level where the turn says the player sees
 ; them. The text lines are templates (tools/mkdata.py), expanded as drawn.
 
-COMPOSE_TICKS   = 18
+COMPOSE_TICKS   = 25              ; tests/monsters.py: 22.3 at worst
 LIGHT_TICKS     = 14
 TURN_TICKS      = 27
 DEAD_WAIT       = 60            ; frames before fire starts a new game
@@ -48,6 +51,10 @@ DeepInit
         sta PAUSED
         sta TURNS
         sta MNAME
+        lda #P_ATK
+        sta ATK
+        lda #P_DEF
+        sta DEF
         lda #MSG_WELCOME
         sta MSG
 ; NewLevel: make a level and redraw everything. Also the descent.
@@ -68,8 +75,8 @@ NewLevel
         sta GSTEP
         sta GI
         sta RST
-        sta LIT
         lda #$FF
+        sta PROOM
         sta PENDLIGHT
         sta COMPOSED
         sta MTURN
@@ -311,51 +318,9 @@ Step    lda MTURN
         beq .nm
         lda #MSG_NONE
         jsr SetMsg
-.nm     jsr Arrive
-        jmp Reveal
+.nm     jmp Reveal              ; (what is here is taken in the turn)
 Bump    ldx #SND_BUMP
         jmp SoundStart
-
-; Arrive: whatever is on the new tile.
-        SUBROUTINE
-Arrive  ldx PX
-        ldy PY
-        jsr MapGet
-        sta rt0
-        and #$0F
-        cmp #T_GOLD
-        bne .ng
-        sed                     ; 10 gold pieces, in BCD
-        lda GOLD
-        clc
-        adc #$10
-        sta GOLD
-        lda GOLD+1
-        adc #0
-        sta GOLD+1
-        cld
-        lda #MSG_GOLD
-        bne .take
-.ng     cmp #T_POTION
-        bne .np
-        lda HPMAX
-        sta HP
-        lda #MSG_HEAL
-.take   jsr SetMsg
-        jsr MarkStatus
-        ldx #SND_GOLD
-        jsr SoundStart
-        lda rt0                 ; picked up: the tile becomes floor
-        and #$F0
-        ora #T_FLOOR
-        ldx PX
-        ldy PY
-        jmp MapPut
-.np     cmp #T_STAIRS
-        bne .x
-        lda #MSG_STAIRS
-        jmp SetMsg
-.x      rts
 
 ; Fire: on the stairs, go down to a new level (the depth stops at 9);
 ; anywhere else, wait a turn.
@@ -393,7 +358,8 @@ Fire    lda MTURN
 .x      rts
 
 ; ---------------------------------------------------------------- seeing
-; Reveal: the tiles round the player are seen; a room not yet lit is queued.
+; Reveal: the tiles round the player are seen; stepping into or out of a
+; room queues it to be lit (seen, and redrawn: its things come or go).
         SUBROUTINE
 Reveal  ldx PX                  ; first column: PX-1, or 0
         beq .c0
@@ -436,24 +402,23 @@ Reveal  ldx PX                  ; first column: PX-1, or 0
         sbc PY
         cmp #2
         bne .row
-.room   ldx PX                  ; the room the player is in, if any
+.room   ldx PX                  ; the room the player is in now
         ldy PY
         jsr MapGet
+        and #$70
+        cmp PROOM
+        beq .x                  ; the same as before
+        ldx PROOM
+        sta PROOM
+        cmp #$70
+        bne .q                  ; into a room: that one
+        txa                     ; out of one: that one
+.q      lsr
         lsr
         lsr
         lsr
-        lsr
-        and #7
-        cmp #7
-        beq .x
         tax
-        lda BitTab,x
-        and LIT
-        bne .x
         stx PENDLIGHT
-        lda BitTab,x
-        ora LIT
-        sta LIT
         lda RoomY0,x
         sta LROW
 .x      rts
@@ -606,7 +571,14 @@ Compose sta COMPOSED
         bne .put
 .seen   and #$0F
         tax
-        lda Glyph,x
+        cpx #T_GOLD             ; a thing: only in the player's room
+        bcc .g
+        lda lbuf,y
+        and #$70
+        cmp PROOM
+        beq .g
+        ldx #T_FLOOR
+.g      lda Glyph,x
 .put    sta lbuf,y
         dey
         bpl .m
@@ -629,25 +601,15 @@ Compose sta COMPOSED
         sbc rt0
         cmp #12
         bcs .nm
-        sta rt1                 ; where in lbuf
-        txa
-        clc
-        adc #MON_COL
-        tax
-        ldy #F_FLAGS
-        jsr MapGet
+        tay                     ; where in lbuf
+        lda wp
         and #SHOWN
-        beq .ns
-        ldy #F_KIND
-        jsr MapGet
-        tay
-        lda MonGlyph,y
-        ldy rt1
+        beq .nm
+        stx rt1
+        ldx gy
+        lda MonGlyph,x
         sta lbuf,y
-.ns     txa
-        sec
-        sbc #MON_COL
-        tax
+        ldx rt1
 .nm     dex
         bpl .ml
 .x      rts
@@ -711,8 +673,8 @@ Expand  lda #0
         jmp .next
 .x      rts
 
-StatSrc  .byte HP, HP, HPMAX, HPMAX, GOLD+1, GOLD+1, GOLD, GOLD, DEPTH
-StatHigh .byte 1, 0, 1, 0, 1, 0, 1, 0, 0
+StatSrc  .byte HP, HP, HPMAX, HPMAX, GOLD+1, GOLD+1, GOLD, GOLD, DEPTH, ATK, DEF
+StatHigh .byte 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0
 
 ; MonAt: the monster at column rp, row rp+1: carry clear and X, or carry set.
         SUBROUTINE

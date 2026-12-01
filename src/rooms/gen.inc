@@ -14,8 +14,9 @@
 ;   1  clear row GI (0-10) to rock
 ;   2  draw row GROW of room GI
 ;   3  corridor GI: 0-3 across (rooms 0-1, 1-2, 3-4, 4-5), 4-6 down
-;   4  GI 0: the stairs and the start; 1-3: gold, gold, a potion;
-;      4-9: room GI-4's monster, or none
+;   4  GI 0: the stairs and the start; 1-5: gold, gold, a potion, a
+;      sword, armour (each may not be there); 6-11: room GI-6's monster,
+;      or none
 ;
 ; Its scratch is lbuf's 12 bytes: nothing is drawn while a level is made.
 
@@ -356,10 +357,10 @@ Items   ldx GI
         inc GI
         clc
         rts
-.thing  cpx #4
+.thing  cpx #6
         bcs .mon
-        lda ThingRooms-1,x      ; a random room: of 8 for the potion, so
-        jsr RandN               ; it is not always there
+        lda ThingRooms-1,x      ; a random room: of 8 for the potion, 12
+        jsr RandN               ; for gear, so they are not always there
         cmp #6
         bcs .no
         tax
@@ -384,9 +385,9 @@ Items   ldx GI
         jsr MapPut
 .no     inc GI
         rts
-.mon    txa                     ; room GI-4's monster: none in the start's
+.mon    txa                     ; room GI-6's monster: none in the start's
         sec                     ; room, else a chance by depth, of a kind
-        sbc #4                  ; the depth allows
+        sbc #6                  ; the depth allows
         sta gn
         adc #MON_COL-1          ; (carry set)
         sta gw                  ; its fields' column
@@ -429,13 +430,13 @@ Items   ldx GI
         jsr MapPut
 .next   inc GI
         lda GI
-        cmp #4+NMON
+        cmp #6+NMON
         bne .x
         inc GSTEP               ; the level is made (GEN_DONE)
 .x      rts
 
-ThingRooms .byte 6, 6, 8
-ThingTile  .byte T_GOLD, T_GOLD, T_POTION
+ThingRooms .byte 6, 6, 8, 12, 12
+ThingTile  .byte T_GOLD, T_GOLD, T_POTION, T_SWORD, T_ARMOUR
 
 ; Spot: a random tile inside room X: its column in cx and X, its row in
 ; cy and Y.

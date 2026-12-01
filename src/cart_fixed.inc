@@ -99,8 +99,8 @@ FarCall lda #SL_GEN
         rts
 
 ; MonRow: the next monster in row A, from monster X down: carry clear, X
-; the monster and A its column; carry set: none. Y is lost. (turn.inc says
-; where the monsters are.)
+; the monster, A its column, gy its kind and wp its flags; carry set: none.
+; Y is lost. (turn.inc says where the monsters are.)
         SUBROUTINE
 MonRow  sta gy
         lda #RAM_MAP
@@ -110,7 +110,11 @@ MonRow  sta gy
         beq .f
         dex
         bpl .l
-.f      lda $F000+F_X*32+MON_COL,x
+.f      lda $F000+F_KIND*32+MON_COL,x
+        sta gy
+        lda $F000+F_FLAGS*32+MON_COL,x
+        sta wp
+        lda $F000+F_X*32+MON_COL,x
         ldy curslice
         sty $3F
         cpx #NMON

@@ -14,7 +14,8 @@ leaving at least one free column at the cell's right edge, so neighbouring
 rooms never touch. Corridors join each room to the one on its right, and
 1-3 columns (at random) join their top room to the one below, so every
 room can be reached. The player starts in a random room, and the stairs
-are in a room of the other row of cells. Last, each room but the start's
+are in a room of the other row of cells. Then gold, a potion, a sword
+and armour, each perhaps. Last, each room but the start's
 may get a monster, of a kind the depth allows (mkdata.MONSTERS); monster n is
 always room n's, so there are six places for them.
 
@@ -30,7 +31,7 @@ import mkdata  # noqa: E402
 
 W, H = 24, 11
 NMON = 6
-T_ROCK, T_FLOOR, T_CORR, T_HWALL, T_VWALL, T_DOOR, T_STAIRS, T_GOLD, T_POTION = range(9)
+T_ROCK, T_FLOOR, T_CORR, T_HWALL, T_VWALL, T_DOOR, T_STAIRS, T_GOLD, T_POTION, T_SWORD, T_ARMOUR = range(11)
 NOROOM = 7 << 4
 
 MONSTERS, MON_CHANCE, MON_FIRST, MON_KINDS = mkdata.MONSTERS, mkdata.MON_CHANCE, mkdata.MON_FIRST, mkdata.MON_KINDS
@@ -85,11 +86,11 @@ class Level:
         for c in range(3):
             if self.down >> c & 1:
                 self.downward(c)
-        # stairs, the start, gold and a potion
+        # stairs, the start, gold, a potion, a sword and armour
         sx, sy = self.spot(self.stairs_room)
         self.put(sx, sy, T_STAIRS, self.stairs_room)
         self.start = self.spot(self.start_room)
-        for t, n in ((T_GOLD, 6), (T_GOLD, 6), (T_POTION, 8)):
+        for t, n in ((T_GOLD, 6), (T_GOLD, 6), (T_POTION, 8), (T_SWORD, 12), (T_ARMOUR, 12)):
             room = r.rand(n)
             if room < 6:
                 x, y = self.spot(room)
@@ -185,7 +186,7 @@ class Level:
         for y in range(H):
             for x in range(W):
                 t = self.tiles[y][x] & 15
-                if t in (T_FLOOR, T_CORR, T_DOOR, T_STAIRS, T_GOLD, T_POTION) and (x, y) not in reach:
+                if t in (T_FLOOR, T_CORR, T_DOOR, T_STAIRS, T_GOLD, T_POTION, T_SWORD, T_ARMOUR) and (x, y) not in reach:
                     bad.append(f"({x},{y}) can't be reached")
         for n, (x0, y0, x1, y1) in enumerate(self.rooms):
             for y in range(y0, y1 + 1):

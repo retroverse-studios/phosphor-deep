@@ -17,7 +17,7 @@ The monsters live in the same RAM, in the columns the level doesn't use:
 monster n's field f is at column MON_COL + n of row f (F_X ... F_FLAGS).
 
 Text lines (the messages, the status line, the tombstone) are templates,
-expanded as they are drawn: a, b ... i are digits of the player's numbers
+expanded as they are drawn: a, b ... k are digits of the player's numbers
 (PLACE), n is the name of the monster the message is about (MNAME), and a
 zero ends the line, the rest blank.
 """
@@ -41,8 +41,12 @@ TERRAIN = [
     (">", ">"),   # 6 stairs down
     ("$", "$"),   # 7 gold
     ("!", "!"),   # 8 potion
+    (")", ")"),   # 9 sword: attack + 1
+    ("[", "["),   # 10 armour: defence + 1
 ]
-PASSABLE = {".", "#", "+", ">", "$", "!"}
+PASSABLE = {".", "#", "+", ">", "$", "!", ")", "["}
+# Codes from T_GOLD up are things to pick up: shown only while the player is
+# in their room.
 
 W, H = 24, 11
 # The hand-made level of prototypes 1-3, which played on every floor. Only
@@ -79,7 +83,8 @@ NMON = 6                 # one a room
 MON_COL = 24             # monster n's fields: column MON_COL + n
 FIELDS = ["F_X", "F_Y", "F_KIND", "F_HP", "F_FLAGS"]
 AWAKE, SHOWN = 1, 2      # the flags
-P_ATK, P_DEF = 3, 1      # the player's attack and defence
+P_ATK, P_DEF = 3, 1      # the player's attack and defence at the start
+GEAR_MAX = 9             # and the most each can be
 
 # name: text
 MESSAGES = [
@@ -94,12 +99,14 @@ MESSAGES = [
     ("KILL", "YOU KILL THE n."),
     ("HURT", "THE n HITS YOU."),
     ("DIE", "YOU DIE. PRESS FIRE."),
+    ("SWORD", "A SWORD: ATTACK UP TO j."),
+    ("ARMOUR", "ARMOUR: DEFENCE UP TO k."),
 ]
 # Status line. Digits come from BCD variables: a,b = HP, c,d = max HP,
-# e-h = gold, i = depth.
-STATUS = "HP ab/cd  $efgh  DLVL i "
-PLACE = {ch: i + 1 for i, ch in enumerate("abcdefghi")}
-NAME = 10                # n: the monster's name
+# e-h = gold, i = depth, j = attack, k = defence.
+STATUS = "HPab/cd $efgh )j [k DL i"
+PLACE = {ch: i + 1 for i, ch in enumerate("abcdefghijk")}
+NAME = 15                # n: the monster's name
 # The death screen, over the level's 11 lines.
 TOMB = [
     "",
@@ -142,7 +149,8 @@ def write_data(out):
     lines = ["; made by tools/mkdata.py. Do not edit."]
     lines.append(f"LEVEL_W = {W}\nLEVEL_H = {H}")
     lines.append("; terrain codes")
-    names = ["T_ROCK", "T_FLOOR", "T_CORR", "T_HWALL", "T_VWALL", "T_DOOR", "T_STAIRS", "T_GOLD", "T_POTION"]
+    names = ["T_ROCK", "T_FLOOR", "T_CORR", "T_HWALL", "T_VWALL", "T_DOOR", "T_STAIRS", "T_GOLD", "T_POTION",
+             "T_SWORD", "T_ARMOUR"]
     lines += [f"{n} = {i}" for i, n in enumerate(names)]
     lines.append("; screen character for each terrain code")
     lines.append("Glyph   .byte " + ",".join(str(ord(s)) for _, s in TERRAIN))
@@ -150,7 +158,7 @@ def write_data(out):
     lines.append("Passable .byte " + ",".join("1" if m in PASSABLE else "0" for m, _ in TERRAIN))
     lines.append("; the monsters")
     lines.append(f"NMON = {NMON}\nMON_COL = {MON_COL}\nAWAKE = {AWAKE}\nSHOWN = {SHOWN}")
-    lines.append(f"P_ATK = {P_ATK}\nP_DEF = {P_DEF}")
+    lines.append(f"P_ATK = {P_ATK}\nP_DEF = {P_DEF}\nGEAR_MAX = {GEAR_MAX}")
     lines += [f"{f} = {i}" for i, f in enumerate(FIELDS)]
     lines.append("MonGlyph .byte " + ",".join(str(ord(m[1])) for m in MONSTERS))
     lines.append("NameAt  .byte " + ",".join(str(sum(len(n) + 1 for n, *_ in MONSTERS[:i])) for i in range(len(MONSTERS))))

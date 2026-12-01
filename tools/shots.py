@@ -92,6 +92,8 @@ class Play:
         if "fight" not in self.shots and msg in (sym["MSG_HIT"], sym["MSG_HURT"]) and seen \
                 and self.hp() >= 6 and self.z("DEPTH") >= 2:
             self.shot("fight")
+        if "gear" not in self.shots and msg in (sym["MSG_SWORD"], sym["MSG_ARMOUR"]) and self.z("DEPTH") >= 2:
+            self.shot("gear")
 
     def shot(self, name):
         f = self.lab.n - GAP + SETTLE
@@ -179,13 +181,17 @@ class Play:
         raise SystemExit(f"no way through after {tries} tries, depth {self.z('DEPTH')}")
 
     def down(self, shot=None):
-        """Down the stairs, and on to the next stairs."""
+        """Down the stairs, and on to the next stairs, taking any gear."""
         def play():
             self.press("F")
             self.settle()
             if shot:
                 self.run_to(self.lab.n + GAP)
                 self.shot(shot)
+            for t in (gen.T_SWORD, gen.T_ARMOUR):
+                thing = self.nearest(t)
+                if thing:
+                    self.walk(thing)
             self.walk(self.find(gen.T_STAIRS)[0])
         self.stretch(play)
 
@@ -240,7 +246,7 @@ def main():
     p.run_to(p.lab.n + 100)
     p.shot("tomb")
     p.run_to(p.lab.n + GAP)
-    for name in ("start", "gold", "stairs", "down", "fight", "amber", "deep", "tomb"):
+    for name in ("start", "gold", "stairs", "down", "fight", "gear", "amber", "deep", "tomb"):
         assert name in p.shots, f"no {name} shot"
     end = max(p.shots.values()) + 5
     p.run_to(end)

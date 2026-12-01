@@ -3,7 +3,8 @@
 ;
 ; The player's move (deep.inc) starts a turn: MTURN 0, and ATTN the monster
 ; attacked, or $FF. Each unit is one step of it:
-;   MTURN 0     the slow healing, and the player's attack
+;   MTURN 0     the slow healing, and the player's attack, or what the
+;               player has stepped onto
 ;   MTURN 1-6   monster MTURN-1
 ; then MTURN is $FF. A death ends the turn at once (RST 2).
 ;
@@ -41,8 +42,10 @@ TurnUnit
         sta HP
         jsr TMarkStatus
 .nh     ldx ATTN
-        bmi .next
+        bmi .arr
         jsr PlayerHits
+        jmp .next
+.arr    jsr Arrive
         jmp .next
 .mon    dex
         jsr MonTurn
@@ -104,7 +107,7 @@ MSave   ldx mc
 PlayerHits
         jsr MLoad
         ldx mk
-        lda #P_ATK
+        lda ATK
         sec
         sbc MonDef,x
         jsr Damage
@@ -149,6 +152,62 @@ Damage  sta rt0
         bmi .one
         bne .x
 .one    lda #1
+.x      rts
+
+; ---------------------------------------------------------------- the player's tile
+; Arrive: what is on the player's tile: gold, a potion, a sword or armour is
+; taken (the tile becomes floor), and the stairs say so. A wait arrives
+; too, on floor: nothing.
+        SUBROUTINE
+Arrive  ldx PX
+        ldy PY
+        jsr MapGet
+        sta rt0
+        and #$0F
+        cmp #T_STAIRS
+        beq .stairs
+        cmp #T_GOLD
+        bcc .x
+        bne .ng
+        sed                     ; 10 gold pieces, in BCD
+        lda GOLD                ; (carry set: + 9 + 1)
+        adc #$09
+        sta GOLD
+        lda GOLD+1
+        adc #0
+        sta GOLD+1
+        cld
+        lda #MSG_GOLD
+        bne .take
+.ng     cmp #T_POTION
+        bne .gear
+        lda HPMAX
+        sta HP
+        lda #MSG_HEAL
+        bne .take
+.gear   ldx #ATK                ; a sword: attack + 1; armour: defence
+        ldy #MSG_SWORD
+        cmp #T_SWORD
+        beq .up
+        inx
+        ldy #MSG_ARMOUR
+.up     lda 0,x
+        cmp #GEAR_MAX
+        bcs .most
+        inc 0,x
+.most   tya
+.take   jsr TSetMsg
+        jsr TMarkStatus
+        ldx #SND_GOLD
+        jsr TSound
+        lda rt0                 ; taken: the tile becomes floor
+        and #$F0
+        ora #T_FLOOR
+        ldx PX
+        ldy PY
+        jmp MapPut
+.stairs lda #MSG_STAIRS
+        jmp TSetMsg
 .x      rts
 
 ; ---------------------------------------------------------------- a monster's turn
@@ -310,7 +369,7 @@ Try     lda mx
 MonHits ldx mk
         lda MonAtk,x
         sec
-        sbc #P_DEF
+        sbc DEF
         bit SWCHB               ; the left difficulty switch at A: harder
         bvc .easy
         clc

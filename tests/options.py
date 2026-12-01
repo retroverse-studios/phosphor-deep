@@ -179,7 +179,7 @@ def in_checker(r):
     taps = ["down@50", "fire@80", "down@140", "down@170", "right@200", "right@230", "fire@260", "fire@300"]
     timing, pics, text, _ = checker_shots(taps, 385, [380])
     colours = {c for c in pics[380].getdata() if c != (0, 0, 0)}
-    r.append(("TIMING OK" in timing and colours == {(210, 164, 74)} and text[380][12].startswith("HP 12/12"),
+    r.append(("TIMING OK" in timing and colours == {(210, 164, 74)} and text[380][12].startswith("HP12/12"),
               f"amber phosphor in the game: colours {colours}, status {text[380][12]!r}"))
 
 

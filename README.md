@@ -6,7 +6,7 @@
 
 A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the screen turns from green to amber to red as you go deeper.
 
-**Status, 2026-11-30: prototype 5 (M4).** Monsters and combat: rats, kobolds, snakes, orcs and zombies, more and harder the deeper you go. They wake when they see you, chase you, and hit back; walk into one to attack. At 0 HP a tombstone says how deep you got and what killed you. Under it, a new random level on every floor, lit rooms, gold and potions, a status line, messages and an options page. Still to come: weapons and armour, things seen only while in view, and the dragon.
+**Status, 2026-12-01: prototype 6 (M5).** Swords `)` and armour `[` to find: each adds 1 to attack or defence, up to 9, and the status line shows both. Gold, potions and gear show only while you are in their room. Under that, prototype 5's monsters and combat (rats, kobolds, snakes, orcs and zombies that wake when they see you, chase you and hit back, and a tombstone at 0 HP), a new random level on every floor, lit rooms, messages and an options page. Still to come (M6): the dragon on level 8, the treasure under it and the climb back out, and the difficulty switches on the options page.
 
 ## Build and play
 
@@ -41,12 +41,12 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `kit/` | A copy of the lab kit (from `atari-lab-kit`), which gives the 96 by 80 picture, the text, the menu and the frame. Never edit it here |
 | `src/rooms/gen.inc`, `src/rooms/turn.inc` | The level slice: the dungeon generator, and the monsters' turn after each of yours |
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
-| `tools/rules.py` | The rules in Python: moves, fights, the monsters' turn. The cartridge follows it draw for draw |
+| `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |
 | `tools/mkdata.py` | The terrain, monsters, message and tombstone templates, status line and font tables |
 | `tools/screen_text.py` | Reads the screen back as text from screenshots |
 | `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
 | `tests/levels.py` | Every seed's level can be walked to the stairs; the cartridge's levels and monsters match the model tile for tile |
-| `tests/monsters.py` | Plays hundreds of turns beside the rules model, comparing after every one; death and the tombstone; the difficulty switch |
+| `tests/monsters.py` | Plays hundreds of turns beside the rules model, comparing after every one; death and the tombstone; gear; the slowest screen line; the difficulty switch |
 | `tests/options.py` | The options page, and what each setting does in the game, pause included |
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
 | `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |

@@ -6,16 +6,18 @@
 In the kit's cycle-exact 6507 (kit/tools/labtest.py), and the model beside
 it: on each level, the monsters the generator placed (tools/gen.py says
 where); then play, a press at a time: at a monster the player sees, else towards the
-stairs (attacking whatever is in the way), sometimes a random way,
+stairs (attacking whatever is in the way), to a thing in the player's room, sometimes a random way,
 sometimes waiting; after a death, a new game. After
-every press, when the turn is over, the player, the HP, the turns and every
-monster's five bytes must be the model's, and now and then the screen too:
-the level as the player has seen it, the player, the monsters the player
-sees, the message naming the monster. On the stairs, down. Each kind of
+every press, when the turn is over, the player, the HP, the turns, the gold,
+attack and defence and every monster's five bytes must be the model's, and
+now and then the screen too: the level as the player has seen it (things
+only in the player's room), the player, the monsters the player sees, the
+message naming the monster. On the stairs, down. Each kind of
 turn unit is timed against TURN_TICKS. Then death: the HP set to 1 and the
 player left beside an awake monster, the tombstone, and fire after a
-moment starting a new game. Last, the left difficulty switch at A: a monster
-hits 1 harder.
+moment starting a new game. Then gear: a sword and armour picked up, the
+message and the status line. Last, the left difficulty switch at A: a
+monster hits 1 harder.
 """
 import random
 import sys
@@ -69,9 +71,18 @@ def screen(lab):
 def want_level(lab, g):
     """The level lines: what the player has seen, the player, the monsters seen."""
     ram = lab.m.e3ram[RAM_MAP]
+    here = g.room(g.px, g.py)
     rows = []
     for y in range(gen.H):
-        s = [mkdata.TERRAIN[ram[32 * y + x] & 15][0] if ram[32 * y + x] & 0x80 else " " for x in range(gen.W)]
+        s = []
+        for x in range(gen.W):
+            t = ram[32 * y + x]
+            if not t & 0x80:
+                s.append(" ")
+            elif t & 15 >= gen.T_GOLD and (t >> 4 & 7 != here or here == 7):
+                s.append(".")                    # a thing out of sight
+            else:
+                s.append(mkdata.TERRAIN[t & 15][0])
         for m in g.mons:
             if m and m[1] == y and m[4] & rules.SHOWN:
                 s[m[0]] = mkdata.MONSTERS[m[2]][1]
@@ -125,18 +136,23 @@ def timed(lab):
 
 
 def same(lab, g):
-    got = (lab.z("PX"), lab.z("PY"), bcd(lab.z("HP")), lab.z("TURNS"), lab.z("RST") == 2, mons(lab))
-    want = (g.px, g.py, g.hp, g.turns, g.dead, g.mons)
+    gold = bcd(lab.z("GOLD")) + 100 * bcd(lab.z("GOLD", 1))
+    got = (lab.z("PX"), lab.z("PY"), bcd(lab.z("HP")), lab.z("TURNS"), lab.z("RST") == 2,
+           gold, lab.z("ATK"), lab.z("DEF"), mons(lab))
+    want = (g.px, g.py, g.hp, g.turns, g.dead, g.gold, g.atk, g.dfn, g.mons)
     return got == want, got, want
 
 
-def new_level(lab, hp, hpmax, turns):
+def new_level(lab, g=None):
+    """The level made, and its model; the player as g left it (None: a new game)."""
     for _ in range(120):
         if lab.z("RST") == 1:
             break
         lab.frame()
     lev = gen.Level(lab.z("LSEED") | lab.z("LSEED", 1) << 8, lab.z("DEPTH"))
-    return lev, rules.Game(lev, hp, hpmax, turns)
+    if g is None:
+        return lev, rules.Game(lev)
+    return lev, rules.Game(lev, g.hp, g.hpmax, g.turns, atk=g.atk, dfn=g.dfn, gold=g.gold)
 
 
 def play(r, turns):
@@ -144,34 +160,38 @@ def play(r, turns):
     longest = timed(lab)
     lab.frames(40)
     lab.press(fire=True)
-    lev, g = new_level(lab, 12, 12, 0)
+    lev, g = new_level(lab)
     r.append((mons(lab) == lev.monsters, f"level 1: the monsters where the model puts them: {mons(lab)}"))
     pick = random.Random(7)
-    wrong, checked, levels, kills, hits, shown, screens, deaths = [], 0, 1, 0, 0, 0, 0, 0
+    wrong, checked, levels, kills, hits, shown, screens, deaths, taken, gear = [], 0, 1, 0, 0, 0, 0, 0, 0, 0
     for t in range(turns):
         if g.dead:
             deaths += 1
             lab.frames(70)
             lab.press(fire=True)
-            lev, g = new_level(lab, 12, 12, 0)
+            lev, g = new_level(lab)
             levels += 1
             continue
         stairs = next((x, y) for y in range(gen.H) for x in range(gen.W) if g.tile(x, y) == gen.T_STAIRS)
         if (g.px, g.py) == stairs and pick.random() < 0.7:
             lab.press(fire=True)
-            lev, g = new_level(lab, g.hp, g.hpmax, g.turns)
+            lev, g = new_level(lab, g)
             levels += 1
             if mons(lab) != lev.monsters:
                 wrong.append((t, "placed", mons(lab), lev.monsters))
             continue
         roll = pick.random()
         before = sum(1 for m in g.mons if m)
+        things_before = sum(1 for y in range(gen.H) for x in range(gen.W) if g.tile(x, y) >= gen.T_GOLD)
         if roll < 0.1 and (g.px, g.py) != stairs:          # (fire on the stairs goes down)
             g.wait()
             lab.press(fire=True)
         else:
             seen = [(m[0], m[1]) for m in g.mons if m and m[4] & rules.SHOWN]
-            d = route(g, seen[0] if seen else stairs) if roll < 0.75 else None
+            here = g.room(g.px, g.py)
+            things = [(x, y) for y in range(gen.H) for x in range(gen.W)
+                      if g.tile(x, y) >= gen.T_GOLD and here != 7 and g.room(x, y) == here]
+            d = route(g, seen[0] if seen else things[0] if things else stairs) if roll < 0.75 else None
             if d is None:
                 d = pick.choice(list(STICK))
             hp = g.hp
@@ -179,6 +199,9 @@ def play(r, turns):
             hits += g.hp < hp
             lab.press(STICK[d])
         kills += before - sum(1 for m in g.mons if m)
+        taken += sum(1 for y in range(gen.H) for x in range(gen.W)
+                     if g.tile(x, y) >= gen.T_GOLD) < things_before
+        gear = max(gear, g.atk + g.dfn - mkdata.P_ATK - mkdata.P_DEF)
         if not idle(lab):
             wrong.append((t, "the turn never ended"))
             break
@@ -205,6 +228,7 @@ def play(r, turns):
                 wrong.append((t, "message", scr[0]))
     r.append((not wrong, f"{checked} presses over {levels} levels, the cartridge the model's after each: "
               f"{kills} monsters killed, the player hit {hits} times and killed {deaths}, "
+              f"{taken} things taken (gear: {gear}), "
               f"{shown} monsters seen on {screens} screens checked"
               + (f"; NOT {wrong[:2]}" if wrong else "")))
     need = {k: v / 64 for k, v in longest.items()}
@@ -220,7 +244,7 @@ def death(r):
     lab = Lab(str(ROM), str(SYM))
     lab.frames(40)
     lab.press(fire=True)
-    lev, g = new_level(lab, 12, 12, 0)
+    lev, g = new_level(lab)
     n = next(i for i, m in enumerate(lev.monsters) if m)
     x, y = lev.monsters[n][:2]
     ram, sym = lab.m.e3ram[RAM_MAP], lab.sym
@@ -238,7 +262,7 @@ def death(r):
     name = mkdata.MONSTERS[lev.monsters[n][2]][0]
     want = mkdata.expand("   KILLED BY THE n", name)
     r.append((lab.z("RST") == 2 and lab.z("HP") == 0 and scr[0].rstrip() == "YOU DIE. PRESS FIRE."
-              and "REST" in scr[4] and scr[11] == want and scr[12].startswith("HP 00/12"),
+              and "REST" in scr[4] and scr[11] == want and scr[12].startswith("HP00/12"),
               "dead: the message, the tombstone, the killer and HP 0\n" + "\n".join(f"        |{l}|" for l in scr)))
     lab.press(fire=True)
     lab.frames(60)
@@ -248,13 +272,93 @@ def death(r):
     lab.finish(r)
 
 
+def gear(r):
+    """A sword, then armour, put beside the player and stepped onto: attack
+    and defence up by one, the message, the status line; and a thing out of
+    the player's room shows as floor."""
+    lab = Lab(str(ROM), str(SYM))
+    lab.frames(40)
+    lab.press(fire=True)
+    lev, g = new_level(lab)
+    ram = lab.m.e3ram[RAM_MAP]
+    for t, name, msg in ((gen.T_SWORD, "a sword", "A SWORD: ATTACK UP TO 4."),
+                         (gen.T_ARMOUR, "armour", "ARMOUR: DEFENCE UP TO 2.")):
+        px, py = lab.z("PX"), lab.z("PY")
+        d = next((dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                 if ram[32 * (py + dy) + px + dx] & 15 == gen.T_FLOOR
+                 and g.monster_at(px + dx, py + dy) is None)
+        cell = 32 * (py + d[1]) + px + d[0]
+        ram[cell] = ram[cell] & 0xF0 | t
+        g.tiles[py + d[1]][px + d[0]] = g.tiles[py + d[1]][px + d[0]] & 0xF0 | t
+        g.step(*d)
+        lab.press(STICK[d])
+        idle(lab)
+        scr = screen(lab)
+        ok, got, want = same(lab, g)
+        r.append((ok and scr[0].rstrip() == msg and ram[cell] & 15 == gen.T_FLOOR,
+                  f"{name}: {scr[0].rstrip()!r}, attack {lab.z('ATK')}, defence {lab.z('DEF')}, status {scr[12]!r}"))
+    r.append((scr[12] == "HP12/12 $0000 )4 [2 DL 1", f"the status line: {scr[12]!r}"))
+    # gold in another room: seen (lit), but shown as floor from here
+    here = g.room(g.px, g.py)
+    x0, y0, x1, y1 = lev.rooms[(here + 1) % 6]
+    cell = 32 * (y0 + 1) + x0 + 1
+    ram[cell] = 0x80 | (here + 1) % 6 << 4 | gen.T_GOLD
+    lab.m.ram[lab.sym["DIRTY"] & 0x7F] = 0xFF
+    lab.m.ram[(lab.sym["DIRTY"] & 0x7F) + 1] = 0xFF
+    lab.m.ram[(lab.sym["DIRTY"] & 0x7F) + 2] = 0xFF
+    idle(lab)
+    far = screen(lab)[1 + y0 + 1][x0 + 1]
+    lab.m.ram[lab.sym["PROOM"] & 0x7F] = (here + 1) % 6 << 4
+    lab.m.ram[lab.sym["DIRTY"] & 0x7F] = 0xFF
+    lab.m.ram[(lab.sym["DIRTY"] & 0x7F) + 1] = 0xFF
+    lab.m.ram[(lab.sym["DIRTY"] & 0x7F) + 2] = 0xFF
+    idle(lab)
+    near = screen(lab)[1 + y0 + 1][x0 + 1]
+    r.append((far == "." and near == "$", f"gold in another room shows {far!r}; in the player's room, {near!r}"))
+    lab.finish(r)
+
+
+def compose_worst(r):
+    """Compose's worst case, against COMPOSE_TICKS: a half line of things out
+    of sight, the player on it, and all six monsters on it, shown."""
+    lab = Lab(str(ROM), str(SYM))
+    lab.frames(40)
+    lab.press(fire=True)
+    new_level(lab)
+    idle(lab)
+    m, sym = lab.m, lab.sym
+    ram, y = m.e3ram[RAM_MAP], 2
+    for x in range(gen.W):
+        ram[32 * y + x] = 0x80 | gen.T_GOLD
+    for n in range(gen.NMON):
+        for f, v in enumerate((2 * n, y, 0, 3, rules.SHOWN)):
+            ram[32 * f + mkdata.MON_COL + n] = v
+    z = lambda name: sym[name] & 0x7F
+    m.ram[z("PX")], m.ram[z("PY")], m.ram[z("PROOM")] = 11, y, 0x10
+    entry, longest, open_ = sym["Compose"], [0], []
+    step = m.step
+
+    def profiled():
+        if m.pc == entry and m.e3slice == 3:
+            open_.append((m.clk, m.sp))
+        step()
+        while open_ and m.sp > open_[-1][1]:
+            longest[0] = max(longest[0], m.clk - open_.pop()[0])
+
+    m.step = profiled
+    m.ram[z("DIRTY")] = 0xFF
+    lab.frames(10)
+    need, ask = longest[0] / 64, sym["COMPOSE_TICKS"]
+    r.append((0 < need and need + 2 <= ask, f"Compose at worst: {need:.1f} ticks, asks for {ask}"))
+
+
 def hard(r):
     """The left difficulty at A: one more damage, the model says the same."""
     for left_a in (False, True):
         lab = Lab(str(ROM), str(SYM))
         lab.frames(40)
         lab.press(fire=True)
-        lev, g = new_level(lab, 12, 12, 0)
+        lev, g = new_level(lab)
         g.hard = left_a
         n = next(i for i, m in enumerate(lev.monsters) if m)
         x, y = lev.monsters[n][:2]
@@ -282,6 +386,8 @@ def main():
     r = []
     play(r, turns)
     death(r)
+    gear(r)
+    compose_worst(r)
     hard(r)
     report(r)
 

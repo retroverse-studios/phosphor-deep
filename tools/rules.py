@@ -12,7 +12,9 @@ off the stairs). Bumping a wall is not a turn. Then:
 1. Every 8th turn the player heals 1 HP, up to the most.
 2. The player's attack, if it was one: damage is the player's attack less
    the monster's defence, plus 0-2, at least 1. A monster hit wakes; one at
-   0 HP or under is killed.
+   0 HP or under is killed. Otherwise what the player stands on is taken:
+   gold (10 pieces), a potion (HP to the most), a sword (attack + 1) or
+   armour (defence + 1), each up to 9.
 3. Each monster, 0 to 5. Asleep, it wakes if it can see the player (the
    player can see it): it is next to the player, or in the room the player
    is in. Awake and next to the player, it attacks (not diagonally into or
@@ -40,8 +42,9 @@ def sign(v):
 
 
 class Game:
-    def __init__(self, lev, hp=12, hpmax=12, turns=0, hard=False):
+    def __init__(self, lev, hp=12, hpmax=12, turns=0, hard=False, atk=mkdata.P_ATK, dfn=mkdata.P_DEF, gold=0):
         self.lev, self.rng, self.hard = lev, lev.rng, hard
+        self.atk, self.dfn, self.gold = atk, dfn, gold
         self.tiles = [row[:] for row in lev.tiles]
         self.px, self.py = lev.start
         self.hp, self.hpmax, self.turns = hp, hpmax, turns
@@ -87,11 +90,6 @@ class Game:
             self.turn(n)
             return True
         self.px, self.py = x, y
-        t = self.tile(x, y)
-        if t == gen.T_GOLD or t == gen.T_POTION:
-            if t == gen.T_POTION:
-                self.hp = self.hpmax
-            self.tiles[y][x] = self.tiles[y][x] & 0xF0 | gen.T_FLOOR
         self.turn(None)
         return True
 
@@ -106,14 +104,31 @@ class Game:
             self.hp += 1
         if attack is not None:
             self.player_hits(attack)
+        else:
+            self.take()
         for n in range(gen.NMON):
             if self.dead:
                 break
             self.monster_turn(n)
 
+    def take(self):
+        x, y = self.px, self.py
+        t = self.tile(x, y)
+        if t < gen.T_GOLD:
+            return
+        if t == gen.T_GOLD:
+            self.gold += 10
+        elif t == gen.T_POTION:
+            self.hp = self.hpmax
+        elif t == gen.T_SWORD:
+            self.atk = min(self.atk + 1, mkdata.GEAR_MAX)
+        else:
+            self.dfn = min(self.dfn + 1, mkdata.GEAR_MAX)
+        self.tiles[y][x] = self.tiles[y][x] & 0xF0 | gen.T_FLOOR
+
     def player_hits(self, n):
         m = self.mons[n]
-        m[3] -= self.damage(mkdata.P_ATK, mkdata.MONSTERS[m[2]][4])
+        m[3] -= self.damage(self.atk, mkdata.MONSTERS[m[2]][4])
         self.name = m[2]
         if m[3] <= 0:
             self.mons[n] = None
@@ -150,7 +165,7 @@ class Game:
         m[0], m[1], m[4] = x, y, flags
 
     def monster_hits(self, kind):
-        self.hp -= self.damage(mkdata.MONSTERS[kind][3] + self.hard, mkdata.P_DEF)
+        self.hp -= self.damage(mkdata.MONSTERS[kind][3] + self.hard, self.dfn)
         self.name = kind
         if self.hp <= 0:
             self.hp = 0
