@@ -269,3 +269,5 @@ The world map is drawn the way maps were drawn in the front of fantasy novels, T
 Phosphor Deep is a tribute. Neither Rogue's authors nor the NetHack DevTeam have any connection with it.
 
 The picture, the font and the cartridge's frame come from RetroVerse Studios' Atari lab kit, the same base as Still Life. The code is under the MIT licence; this manual is under CC BY-NC-SA 4.0.
+
+A Retroverse Studios project by Michael Borck. The code, the tools that check it and the documents, this manual among them, were written with generative AI under his direction.
