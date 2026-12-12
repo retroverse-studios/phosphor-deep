@@ -17,7 +17,7 @@ The cartridge is built on the lab kit, copied into [`kit/`](kit/) from [atari-la
 
 ## What I did
 
-I directed the work. I am a long-time watcher of the scene, not a 2600 expert.
+I directed the work. I am a long-time watcher of the scene, not a 2600 expert. I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 
 ## What AI did not make
 
@@ -27,6 +27,7 @@ The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). T
 
 ## How the work is checked
 
+- I have played Phosphor Deep in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. I also have an UnoCart and a Wi-Fi cartridge, and will test on those next.
 - The Python models are the rule book. The tests play the cartridge in the kit's model of the console's 6507 and compare it with them.
 - `tests/levels.py` checks in the model that each of the 65,535 seeds makes a level that can be walked from the start to the stairs. It then compares the cartridge's levels with the model's, tile for tile, with the rooms, the start and the monsters.
 - `tests/monsters.py` plays hundreds of turns beside the rules model and compares after every one. It also checks death and the tombstone, the ending, the gear and both difficulty settings.
@@ -35,7 +36,7 @@ The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). T
 - The balance of the fights comes from simulated campaigns played by a bot in the rules model.
 - The model of the console the tests run in is part of the kit, so it too was made with generative AI models.
 
-If you find a mistake, please [open an issue](https://github.com/retroverse-studios/phosphor-deep/issues).
+Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/phosphor-deep/issues) or send a pull request.
 
 ## The project history
 
