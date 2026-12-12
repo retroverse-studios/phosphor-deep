@@ -65,7 +65,7 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 
 The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980): the screen, the lit rooms and dark corridors, the doorway rule, the tombstone, and going down for a prize then carrying it back up. NetHack, by the NetHack DevTeam (1987), grown from Jay Fenlason's Hack (1982) and Andries Brouwer's work on it, gave two more ideas: monsters that share a letter with their kind, and a way home with the prize that is harder than the way down. Neither has any connection with this project; `MANUAL.md` section 20 says more. The 96 by 80 picture and the lab kit come from [B3/S23](https://github.com/retroverse-studios/b3s23) and [Hands-on AI Lab](https://github.com/retroverse-studios/hands-on-ai-lab), through [atari-lab-kit](https://github.com/retroverse-studios/atari-lab-kit).
 
-The code, the tools that check it and the documents were written with generative AI under Michael Borck's direction.
+The code, the tools that check it and the documents were written with generative AI under Michael Borck's direction. [`AI-USE.md`](AI-USE.md) has the full account.
 
 ## Licence
 
