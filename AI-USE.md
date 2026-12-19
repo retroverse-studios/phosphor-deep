@@ -19,6 +19,10 @@ The cartridge is built on the lab kit, copied into [`kit/`](kit/) from [atari-la
 
 I directed the work. I am a long-time watcher of the scene, not a 2600 expert. I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 
+## The song
+
+*Nothing Moves Until You Do*, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the manual, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps a song for each game.
+
 ## What AI did not make
 
 The tools the cartridge is built and run with were written by people: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator. The web player in `play/` is Stellerator, from the [6502.ts](https://github.com/6502ts/6502.ts) project by Christian Speckner and contributors, release 1.1.2, used unchanged.
