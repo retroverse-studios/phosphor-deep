@@ -103,12 +103,11 @@ GetOpt  ldy OptAddr,x
         lda $0000,y
         rts
 
-; OptsColour: this page in the chosen phosphor (green for "by depth").
+; OptsColour: this page in the chosen phosphor, or, by depth, its own colours.
 OptsColour
         ldx OPT_PHOS
-        lda PhosCol,x
-        sta COLUP0
-        sta COLUP1
+        lda PhosRows,x
+        sta nextroom            ; (as the kit's ROWS)
         rts
 
 ; ---------------------------------------------------------------- drawing
@@ -230,8 +229,8 @@ OptNames
         .byte "MONSTERS  "
         .byte "HEALING   "
 
-; The phosphor's colour on this page, as the game's first floor shows it.
-PhosCol .byte $CA, $CA, $2A, $0E
+; The phosphor's list of colours, for the kit (tools/mkrows.py).
+PhosRows .byte $80+ROOM_OPTS, $80+ROWS_ONE, $80+ROWS_ONE+1, $80+ROWS_ONE+2
 
 ValLo   .byte <V0, <V1, <V2, <V3, <V4, <V5, <V6, <V7, <V8, <V9, <V10, <V11, <V8, <V13, <V14, <V8, <V10
 ValHi   .byte >V0, >V1, >V2, >V3, >V4, >V5, >V6, >V7, >V8, >V9, >V10, >V11, >V8, >V13, >V14, >V8, >V10

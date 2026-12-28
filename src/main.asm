@@ -16,6 +16,9 @@ SL_TURN         = 7             ; the turn's slice: the monsters' turn after the
 SL_WORLD        = 8             ; the world slice: the world map's chart, and passwords
 SL_SCREEN       = 9             ; the screens slice: the lines of the map and the CONTINUE screen
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
+KIT_ROW_COLOUR  = 1             ; a colour for every row (KIT.md): tools/mkrows.py
+KIT_ROW_RAM     = 10            ; its table's RAM bank: the levels have 1 to 9
+KIT_FAR         = 10            ; and the slice of the kit's far part and the lists
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms beside the menu, not in the fixed slice
         include "kit_defs.inc"
@@ -121,8 +124,14 @@ ZPEND   = DEEPZP_END
             ERR
         ENDIF
 
-        org 10 * $800
+        org KIT_FAR * $800
         rorg $F000
-        ds (SLICES - 11) * $800, $FF
+        include "kit_far.inc"
+        include "rows.inc"
+        ECHO "slice 10, the rows' colours:", [$F800 - *]d, "bytes free"
+
+        org 11 * $800
+        rorg $F000
+        ds (SLICES - 12) * $800, $FF
 
         include "kit_fixed.inc"

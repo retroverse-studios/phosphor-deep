@@ -7,7 +7,7 @@ Adapted from B3/S23's shared/tools/check_page.py. Run it from the cartridge's
 folder. It serves that folder
 on 127.0.0.1 only, for as long as the check takes, opens play/index.html in
 headless Chrome, powers on, waits 6 seconds, and looks at a screenshot: the
-menu must be there. That proves the emulator runs the 128K 3E cartridge,
+first screen, a menu or a map, must be there. That proves the emulator runs the 128K 3E cartridge,
 which it can only do when the page gives it the type.
 
 A headless browser takes its screenshot when the page has loaded. So the
@@ -25,7 +25,7 @@ import sys
 import threading
 import time
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.getcwd()               # run it from the cartridge's folder
@@ -71,10 +71,14 @@ def shot(path, wait, query):
 
 
 def picture(img):
-    """The emulator's picture: the box the player page draws it in."""
-    width = min(W, (H - 150) * 4 // 3)
-    left = (W - width) // 2
-    return img.crop((left, 0, left + width, width * 3 // 4))
+    """The emulator's picture: the box the player page draws it in, found as
+    the pixels that are black. The page around it is a dark blue, never
+    black, so this finds the box wherever the page puts it: centred with the
+    switches under it, or beside a panel of controls."""
+    r, g, b = img.split()
+    brightest = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    box = brightest.point(lambda v: 255 if v <= 4 else 0).getbbox()
+    return img.crop(box) if box else img
 
 
 def lit(px):
@@ -122,8 +126,8 @@ def main():
     try:
         menu = picture(shot(os.path.join(args.out, "menu.png"), 6, "autostart=1"))
         share = lit_share(menu)
-        say("powered on, the menu shows: between 1% and 20% of the picture is lit", 0.01 < share < 0.20, f"{share:.1%}")
-        say("the menu's text is green", coloured_share(menu) > 0.5, f"{coloured_share(menu):.0%} of lit pixels coloured")
+        say("powered on, the first screen shows: between 1% and 20% of the picture is lit", 0.01 < share < 0.20, f"{share:.1%}")
+        say("it is in colour", coloured_share(menu) > 0.2, f"{coloured_share(menu):.0%} of lit pixels coloured")
     finally:
         server.shutdown()
     print(f"check_page: {'all pass' if not fails else str(fails) + ' FAILED'}. Screenshots are in {args.out}")

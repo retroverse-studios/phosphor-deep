@@ -16,6 +16,8 @@
 ; of the product if the bit is 1, then shifts the product right by one.
 ; Afterwards the product is w as an unsigned number times b. A negative w
 ; was read as w + 65536, so b x 65536 too many: take b off the top byte.
+; A cartridge that never calls it defines KIT_NO_MULSA, and it is left out.
+    IFNCONST KIT_NO_MULSA
         SUBROUTINE
 MulSA   lda mb
         sta t0
@@ -42,6 +44,7 @@ MulSA   lda mb
         sbc mb                  ; w was negative
 .done   sta r2
         rts
+    ENDIF
 
 ; ---------------------------------------------------------------- quarter squares
 ; a x b = floor((a+b)^2 / 4) - floor((a-b)^2 / 4), for whole numbers a, b.

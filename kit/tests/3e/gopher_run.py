@@ -5,8 +5,8 @@ chose, and save a screenshot after a number of frames.
 
 With SHOT2, also saves the frame after.
 
-Gopher2600 is looked for in $GOPHER2600, then in the game-of-life folder
-beside this one. The pseudo-terminal trick is from B3/S23's
+Gopher2600 is looked for in $GOPHER2600, then in the deep-six and
+game-of-life folders beside this one. The pseudo-terminal trick is from B3/S23's
 shared/tools/scenes.py: Gopher2600's headless terminal reads its commands
 in pieces of 255 bytes, and a terminal in line mode hands over one line per read.
 """
@@ -14,13 +14,14 @@ import os, pty, re, subprocess, sys, termios
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _find():
-    """Up from here until a folder with game-of-life/.tools/gopher2600 beside it."""
+    """Up from here until a folder with deep-six or game-of-life beside it, and .tools/gopher2600 in that."""
     d = HERE
     for _ in range(6):
         d = os.path.dirname(d)
-        p = os.path.join(d, "game-of-life", ".tools", "gopher2600")
-        if os.path.exists(p):
-            return p
+        for folder in ("deep-six", "game-of-life"):
+            p = os.path.join(d, folder, ".tools", "gopher2600")
+            if os.path.exists(p):
+                return p
     return "gopher2600"
 
 

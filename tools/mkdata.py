@@ -144,6 +144,8 @@ DUNGEONS = [
     ("THE PHOSPHOR DEEP", 3, 9, 3, DRAGON, DRAGON_DEPTH, WRAITH, 4, 0, 0x10),
 ]
 DEEP = 6
+# The Deep's screen colour, floor 1 to 9: green, then amber, then red.
+DEEP_COLOURS = [0xCA, 0xCA, 0xC8, 0x2A, 0x2A, 0x28, 0x46, 0x44, 0x42]
 SHARDS_NEEDED = 4                 # shards that open the Deep; each more holds back a wraith in 8
 FLOORS_MAX = 6                    # of a lesser dungeon
 
@@ -199,6 +201,9 @@ MESSAGES = [
     ("WIN", "YOU ESCAPE! PRESS FIRE."),
     ("INTO", "INTO THE DARK YOU GO."),
 ]
+# The messages that say what to do, not what happened: yellow, where the rest
+# are white (tools/mkrows.py).
+DOES = {"STAIRS", "PAUSED", "DIE", "UPSTAIRS", "OUT", "WIN"}
 # Status line. Digits come from BCD variables: a,b = HP, c,d = max HP,
 # e-h = gold, i = depth, j = attack, k = defence.
 STATUS = "HPab/cd $efgh )j [k DL i"
@@ -294,15 +299,16 @@ def write_data(out):
     import password
     lines.append(f"PW_LEN = {password.LENGTH}\nPW_CHECK = ${password.CHECK_KEY:02X}\nPASS_COL = {PASS_COL}")
     lines += [f"PW_KEY{i} = ${k:02X}" for i, k in enumerate(password.KEY)]
-    lines.append("; the dungeons: floors, screen colour (0: by depth), prize")
+    lines.append("; the dungeons: floors")
     lines.append("DunFloors .byte " + ",".join(str(d[2]) for d in DUNGEONS))
-    lines.append("DunCol  .byte " + ",".join(f"${d[8]:02X}" for d in DUNGEONS))
     lines.append("; the lesser dungeons' floors' seeds, FLOORS_MAX a dungeon")
     lines.append("SeedLo  .byte " + ",".join(f"${v & 255:02X}" for v in FLOOR_SEEDS))
     lines.append("SeedHi  .byte " + ",".join(f"${v >> 8:02X}" for v in FLOOR_SEEDS))
     lines += [f"{f} = {i}" for i, f in enumerate(FIELDS)]
     lines.append(f"NAME_CH = {NAME}")
     lines += [f"MSG_{name} = {i}" for i, (name, _) in enumerate(MESSAGES)]
+    lines.append("; 1 if a message says what to do")
+    lines.append("MsgDoes .byte " + ",".join("1" if name in DOES else "0" for name, _ in MESSAGES))
     lines.append(f"MSG_PASS = {len(MESSAGES)}\nMSG_NOPASS = {len(MESSAGES) + 1}")
     Path(out).write_text("\n".join(lines) + "\n")
 

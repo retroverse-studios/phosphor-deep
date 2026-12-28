@@ -4,7 +4,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## What generative AI models did
 
-- Wrote the 6502 assembly in [`src/`](src/): the game, the dungeon generator, the monsters' turn, the world map and passwords, the text screens, the options page and the sounds.
+- Wrote the 6502 assembly in [`src/`](src/): the game, the dungeon generator, the monsters' turn, the world map and passwords, the text screens, their colours, the options page and the sounds.
 - Wrote the two early display experiments in [`m0/`](m0/) and [`m1/`](m1/).
 - Wrote the Python models in [`tools/`](tools/) that the cartridge follows: the generator, the rules and the passwords. Also the tools there that make the cartridge's tables, draw the world map a dot at a time, and take the screenshots.
 - Wrote the tests in [`tests/`](tests/).
@@ -40,6 +40,7 @@ The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). T
 - `tests/levels.py` checks in the model that each of the 65,535 seeds makes a level that can be walked from the start to the stairs. It then compares the cartridge's levels with the model's, tile for tile, with the rooms, the start and the monsters.
 - `tests/monsters.py` plays hundreds of turns beside the rules model and compares after every one. It also checks death and the tombstone, the ending, the gear and both difficulty settings.
 - `tests/options.py` checks the options page and what each setting does in the game.
+- `tests/colours.py` reads the colour of every row off the model's television chip, on each kind of screen, and checks that no frame runs long when the colours change.
 - Some checks read the screen back from screenshots taken in an emulator built on 6502.ts. That emulator is not in this repo.
 - The balance of the fights comes from simulated campaigns played by a bot in the rules model.
 - The model of the console the tests run in is part of the kit, so it too was made with generative AI models.

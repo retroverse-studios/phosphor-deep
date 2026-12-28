@@ -27,7 +27,9 @@
         include "vcs.h"
         include "kit_macros.inc"
 
+    IFNCONST KIT_NO_MULTIPLY
 SQ_SLICE        = SL_SQUARES    ; tells mul.inc to switch the tables in
+    ENDIF
 
 ; The picture's kernels (KIT.md, "Scanlines, not flicker"): flicker by
 ; default, scanlines with KIT_SCANLINES, both with KIT_DISPLAY_SWITCH, when
@@ -44,11 +46,22 @@ KIT_SCAN        = 0
 KIT_FLICK       = 1
       ENDIF
     ENDIF
+    IFCONST KIT_ROW_COLOUR
+      IFCONST KIT_TEXT_COLOUR
+        ECHO "KIT_ROW_COLOUR colours the text too: not with KIT_TEXT_COLOUR"
+        ERR
+      ENDIF
+ROWCOL          = $F300         ; the table of rows: 80 colours in RAM bank KIT_ROW_RAM, by 79 - row
+    ENDIF
 RAM_PIC         = 0             ; the RAM bank that holds the picture
 ROOM_MENU       = 0             ; room 0 is always the menu
 
 VB_TIM          = 62            ; picture off from line 3 to line 55
+    IFCONST KIT_TEXT_COLOUR
+OS_TIM          = 50            ; and from line 219: the blank lines over each line of text (KIT.md) are two more
+    ELSE
 OS_TIM          = 52            ; and from line 217 to line 261
+    ENDIF
 CLEAR_UNITS     = 8             ; clearing the picture: 8 units of 128 bytes
 CELL_COL        = $CA           ; the picture's colour, B3/S23's green
 CURSOR_COL      = $0E           ; the cursor's: white
@@ -94,6 +107,7 @@ pDH     ds 2
 g1      = r0
 g2      = r1
 gy      = r2
+TEXTGAP = r2                    ; while the picture is drawn, with KIT_TEXT_COLOUR: the row to stop after, as the kernel counts
 wp      = mw                    ; and mw+1
 
 ; Each room's own variables start here, laid over one another: only one

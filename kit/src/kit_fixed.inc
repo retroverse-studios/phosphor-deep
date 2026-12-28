@@ -5,6 +5,7 @@
         org (SLICES - 1) * $800
         rorg $F800
 
+    IFCONST KIT_ROW_COLOUR
 Reset   sei
         cld
         ldx #$FF
@@ -13,6 +14,19 @@ Reset   sei
 .clr    sta 0,x                 ; the TIA and the RAM, $FF down to $01
         dex
         bne .clr
+        lda #KIT_FAR            ; the rest is in kit_far.inc. (Not the loop: it writes $3F)
+        sta $3F
+        jmp FarReset
+    ELSE
+Reset   sei
+        cld
+        ldx #$FF
+        txs
+        lda #0
+.clr    sta 0,x                 ; the TIA and the RAM, $FF down to $01
+        dex
+        bne .clr
+    IFNCONST KIT_NO_MULTIPLY
         lda #>SqLo              ; MulQS's pointers: the high bytes never change
         sta pSL+1
         lda #>SqHi
@@ -21,6 +35,7 @@ Reset   sei
         sta pDL+1
         lda #>NgHi
         sta pDH+1
+    ENDIF
         lda #6                  ; three copies of each sprite, 32 dots apart
         sta NUSIZ0
         sta NUSIZ1
@@ -35,6 +50,7 @@ Reset   sei
         sta nextroom
         lda #SL_MENU
         sta curslice
+    ENDIF
 
 ; ---------------------------------------------------------------- the frame
 ; Lines 0-2 VSYNC. 3-55 picture off: input, then the room's work. 56-215 the
@@ -78,13 +94,23 @@ Frame   lda #2
         sta RESP1               ; 38
         sta WSYNC
         sta HMOVE
+    IFCONST KIT_ROW_COLOUR
+        lda #KIT_FAR
+        sta $3F
+        jsr FarFrame            ; the controls, and new colours for the rows if asked for
+    ELSE
         jsr ReadInput           ; long after the HMOVE
+    ENDIF
         sta HMCLR
 
         lda nextroom            ; a new room: clear the picture over the next few
         bmi .work               ; frames, with the picture off, then start it
         sta room
+    IFCONST KIT_ROW_COLOUR
+        lda #$FD                ; and its first list of colours
+    ELSE
         lda #$FF
+    ENDIF
         sta nextroom
         lda #CLEAR_UNITS+1
         sta clearing
@@ -127,13 +153,28 @@ Frame   lda #2
 ; the stack pointer sits on ENABL, so each line's php writes "is this the
 ; cursor's row?" into the ball's enable bit. Nothing is called from here,
 ; and the stack is empty at this point of the frame, so $FF puts it back.
+    IFCONST KIT_TEXT_COLOUR
+HiTail  ldy #15                 ; rows 64 to 79 only, after a room's own kernel, which
+        lda #8                  ; has set the first line's colour: the next change is after row 71
+        bne .stop
+.hires  ldy #79                 ; all 80 rows
+HiGo    lda #16                 ; and the first change of colour after row 63
+.stop   sta TEXTGAP
+        ldx #ENABL
+    ELSE
 .hires  ldy #79                 ; all 80 rows
         bne HiGo
 HiTail  ldy #15                 ; rows 64 to 79 only, after a room's own kernel
 HiGo    ldx #ENABL
+    ENDIF
         txs
+    IFCONST KIT_ROW_COLOUR
+        lda #KIT_ROW_RAM        ; each row's top line starts with its colour
+    ELSE
         lda #RAM_PIC
+    ENDIF
         sta $3E
+HiOn
     IFCONST KIT_DISPLAY_SWITCH
         lda flicker             ; the cartridge's choice, this frame
         beq .scan
@@ -150,10 +191,55 @@ HiGo    ldx #ENABL
 ; put. The bottom line's last cycle is the top line's first: no WSYNC.
       IF (<*) > $98             ; the loop must not cross a page: a taken branch
         jmp .s                  ; across one costs a cycle, and every cycle counts
+        IF (<*) <= $100 - 32    ; the gap holds the picture's tables, if they fit
+KIT_GAP = 1
+ColWLo  .byte <(COL0+WOFF),<(COL1+WOFF),<(COL2+WOFF),<(COL3+WOFF),<(COL4+WOFF),<(COL5+WOFF)
+        .byte <(COL6+WOFF),<(COL7+WOFF),<(COL8+WOFF),<(COL9+WOFF),<(COL10+WOFF),<(COL11+WOFF)
+ColWHi  .byte >(COL0+WOFF),>(COL1+WOFF),>(COL2+WOFF),>(COL3+WOFF),>(COL4+WOFF),>(COL5+WOFF)
+        .byte >(COL6+WOFF),>(COL7+WOFF),>(COL8+WOFF),>(COL9+WOFF),>(COL10+WOFF),>(COL11+WOFF)
+BitMask .byte $80,$40,$20,$10,$08,$04,$02,$01
+        ENDIF
         ALIGN 256
       ENDIF
-.s      sta WSYNC
-HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
+.s
+    IFCONST KIT_ROW_COLOUR
+        dex                     ; each row's top line starts by pulling
+        txs
+    ENDIF
+        sta WSYNC
+HiS
+    IFCONST KIT_ROW_COLOUR
+        HROW COL0,COL2,COL4,COL6,COL8,COL10,0       ; 57
+        lda #$80                ; 59
+        sta HMP0                ; 62
+        sta HMP1                ; 65
+        lda #0                  ; 67
+        sta HMBL                ; 70
+        pla                     ; 74: the stack pointer back on ENABL
+        nop                     ; 76, the bottom line's 0
+        sta HMOVE               ; 3
+        lda COL1,y              ; 7
+        sta GRP0                ; 10
+        lda COL3,y              ; 14
+        sta GRP1                ; 17
+        ldx COL9,y              ; 21
+        cpy cur                 ; 24: is this the cursor's row?
+        php                     ; 27: the pull is in the next top line
+        sta HMCLR               ; 30: the players' 0 for the late HMOVE
+        lda #$80                ; 32: which moves the ball 8 left of this,
+        sta.w HMBL              ; 36: so not at all
+        lda COL5,y              ; 40
+        sta GRP0                ; 43
+        lda COL7,y              ; 47
+        sta GRP1                ; 50
+        stx GRP0                ; 53
+        lda COL11,y             ; 57
+        sta GRP1                ; 60
+        lda #KIT_ROW_RAM        ; 62
+        sta $3E                 ; 65
+        bit frame               ; 68
+    ELSE
+        HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         lda #$80                ; 59: right 8 at the next line's start
         sta HMP0                ; 62
         sta HMP1                ; 65
@@ -166,11 +252,20 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         lda COL3,y              ; 14
         sta GRP1                ; 17
         ldx COL9,y              ; 21
+    IFCONST KIT_TEXT_COLOUR
+        nop                     ; 23: the ball is as the top line left it
+        nop                     ; 25
+        sta HMCLR               ; 28: the players' 0 for the late HMOVE
+        lda #$80                ; 30: which moves the ball 8 left of this,
+        sta HMBL                ; 33: so not at all
+        bit frame               ; 36
+    ELSE
         cpy cur                 ; 24: is this the cursor's row?
         php                     ; 27
         pla                     ; 31
         lda #$80                ; 33: the late HMOVE moves the ball 8 left of this,
         sta HMBL                ; 36: so not at all
+    ENDIF
         lda COL5,y              ; 40
         sta GRP0                ; 43
         lda COL7,y              ; 47
@@ -178,9 +273,16 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         stx GRP0                ; 53
         lda COL11,y             ; 57
         sta GRP1                ; 60
+    IFCONST KIT_TEXT_COLOUR
+        cpy TEXTGAP             ; 63: the last row over a line of text?
+        beq .gap                ; 65
+        bit frame               ; 68
+    ELSE
         lda #0                  ; 62
         sta HMP0                ; 65
         sta HMP1                ; 68
+    ENDIF
+    ENDIF
         dey                     ; 70
         sta HMOVE               ; 73: late, so 0 is 8 dots left
         bpl HiS                 ; 76, the next line's 0
@@ -189,25 +291,76 @@ HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
         ERR
       ENDIF
         jmp HiOff               ; 2 of the line after the picture, as after HiEnd's WSYNC
+      IFCONST KIT_TEXT_COLOUR
+.gap    nop                     ; 68
+        nop                     ; 70
+        sta HMOVE               ; 73
+        jmp HiGapIn             ; 76, the blank line's 0
+      ENDIF
     ENDIF
     IF KIT_FLICK
 HiFlick lda frame
         lsr
         bcs .odd
 HiA     sta WSYNC
+    IFCONST KIT_ROW_COLOUR
+        HROW COL0,COL2,COL4,COL6,COL8,COL10,0
+    ELSE
         HLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+    ENDIF
         sta WSYNC
         HLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+    IFCONST KIT_ROW_COLOUR
+        lda #KIT_ROW_RAM
+        sta $3E
+    ENDIF
+      IFCONST KIT_TEXT_COLOUR
+        cpy TEXTGAP             ; the last row over a line of text?
+        beq HiGap
+      ENDIF
         dey
         bpl HiA
         bmi HiEnd
 .odd
 HiB     sta WSYNC
+    IFCONST KIT_ROW_COLOUR
+        HROW COL1,COL3,COL5,COL7,COL9,COL11,1
+    ELSE
         HLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+    ENDIF
         sta WSYNC
         HLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+    IFCONST KIT_ROW_COLOUR
+        lda #KIT_ROW_RAM
+        sta $3E
+    ENDIF
+      IFCONST KIT_TEXT_COLOUR
+        cpy TEXTGAP
+        beq HiGap
+      ENDIF
         dey
         bpl HiB
+    ENDIF
+    IFCONST KIT_TEXT_COLOUR
+      IF KIT_FLICK
+        bmi HiEnd
+      ENDIF
+; Each of the two lines of text has a colour of its own (KIT.md): one blank
+; line after row 63 and one after row 71, to change it in.
+HiGap   sta WSYNC
+HiGapIn lda #0
+        sta GRP0
+        sta GRP1
+        sta ENABL               ; a cursor on row 63 ends there
+        lda TEXTGAP             ; 14: on from the next row: 15, then 7
+        tay                     ; 16
+        dey                     ; 18
+        eor #16^8               ; 20: and the next stop: 8, then 16, which does not come again
+        sta TEXTGAP             ; 23
+        TEXT_COLOUR             ; the cartridge's macro: A is 8 for the first line and 16 for the second. X = the colour
+        stx COLUP0
+        stx COLUP1
+        jmp HiOn
     ENDIF
 HiEnd   sta WSYNC
 HiOff   lda #0
@@ -295,6 +448,7 @@ RoomWork
 Return  rts                     ; jsr Return: 12 cycles of nothing
 
 ; ---------------------------------------------------------------- input
+    IFNCONST KIT_ROW_COLOUR
 ReadInput
         lda SWCHA
         eor #$FF
@@ -317,13 +471,33 @@ ReadInput
         sty btn
         and btn
         sta btnNew
+    IFNCONST KIT_KEEP_SELECT
         and #$02                ; SELECT from any room goes back to the menu
         beq .done
         lda room
         beq .done
         lda #ROOM_MENU
         sta nextroom
-.done   rts
+.done
+    ENDIF
+        rts
+    ELSE
+; FillRows: X rows of the table of rows from index Y down, colour A. Leaves
+; Y at the next. For FarFrame, which cannot reach the RAM from its slice.
+        SUBROUTINE
+FillRows
+        pha
+        lda #KIT_ROW_RAM
+        sta $3E
+        pla
+.l      sta ROWCOL+$400,y
+        dey
+        dex
+        bne .l
+        lda #KIT_FAR
+        sta $3F
+        rts
+    ENDIF
 
 ; ---------------------------------------------------------------- the picture
 ; Twelve column arrays of 80 bytes, three to a page, so an index never
@@ -342,11 +516,22 @@ COL10   = $F300+81
 COL11   = $F300+162
 WOFF    = $400                  ; add to write
 
+    IFNCONST KIT_GAP
 ColWLo  .byte <(COL0+WOFF),<(COL1+WOFF),<(COL2+WOFF),<(COL3+WOFF),<(COL4+WOFF),<(COL5+WOFF)
         .byte <(COL6+WOFF),<(COL7+WOFF),<(COL8+WOFF),<(COL9+WOFF),<(COL10+WOFF),<(COL11+WOFF)
 ColWHi  .byte >(COL0+WOFF),>(COL1+WOFF),>(COL2+WOFF),>(COL3+WOFF),>(COL4+WOFF),>(COL5+WOFF)
         .byte >(COL6+WOFF),>(COL7+WOFF),>(COL8+WOFF),>(COL9+WOFF),>(COL10+WOFF),>(COL11+WOFF)
+    ENDIF
 
+; The dots: Plot, Unplot, FlipDot and ClearCol, about 165 bytes. Left out
+; with KIT_NO_DOTS, by a cartridge that draws its picture some other way.
+    IFCONST KIT_NO_DOTS
+      IFCONST KIT_MAP
+        ECHO "the map plots dots: KIT_MAP needs the dots, so not KIT_NO_DOTS"
+        ERR
+      ENDIF
+    ENDIF
+    IFNCONST KIT_NO_DOTS
 ; Plot: light the dot at column X (0-95), row Y (0-79).
         SUBROUTINE
 Plot    txa
@@ -381,12 +566,23 @@ Plot    txa
         lda curslice
         sta $3F
         rts
+    ENDIF
 
+    IFNCONST KIT_GAP
 BitMask .byte $80,$40,$20,$10,$08,$04,$02,$01
+    ENDIF
 
+    IFNCONST KIT_NO_DOTS
 ; Unplot: put out the dot at column X (0-95), row Y (0-79).
+; FlipDot: turn it over. A = what it was, 0 off and not 0 on, with Z set
+; if it was off. Both use g1 and wp, as Plot does, and FlipDot three bytes
+; of stack. Plot keeps a copy of their first part, for speed.
         SUBROUTINE
-Unplot  txa
+Unplot  lda #0
+        beq .go
+FlipDot lda #1
+.go     pha                     ; which
+        txa
         and #7
         sta g1
         txa
@@ -407,10 +603,21 @@ Unplot  txa
         lda #RAM_PIC
         sta $3E
         ldx g1
+        pla
+        bne .flip
         lda BitMask,x
         eor #$FF
         and (wp),y
-        tax
+        jmp .put
+.flip   lda (wp),y
+        pha                     ; as it was
+        eor BitMask,x
+        jsr .put
+        ldx g1
+        pla
+        and BitMask,x
+        rts
+.put    tax
         lda wp+1
         ora #$04                ; the write port
         sta wp+1
@@ -439,6 +646,7 @@ ClearCol
         lda curslice
         sta $3F
         rts
+    ENDIF
 
 ; SetCursor: the cursor to column A (0-94), row Y (0-79). Takes three
 ; scanlines, and must be called with the picture off: any room's work is.
@@ -491,7 +699,9 @@ PosObject
 
 ; HelpStep: draw half line A (0-13) of help page X: line A / 2, its left
 ; half first. A page is seven rows, then seven lines of 24 characters, in
-; the data slice. The room counts the half lines and stops at 14.
+; the data slice. The room counts the half lines and stops at 14. Left out
+; with KIT_NO_HELP, and then a cartridge needs no HelpLo or HelpHi.
+    IFNCONST KIT_NO_HELP
         SUBROUTINE
 HelpStep
         lsr                     ; the line. Carry: the right half
@@ -527,6 +737,7 @@ HelpStep
         rts
 
 HelpOff .byte 7, 31, 55, 79, 103, 127, 151
+    ENDIF
 
 ; DrawStr: tlen characters (even) from tptr, at column tcol (even) and
 ; picture row trow. Each line of characters is 5 rows and a blank row under
@@ -578,8 +789,61 @@ PutPair lda tcol
         inc tcol
         rts
 
+; The map's three routines in the fixed slice (kit_map.inc): 69 bytes.
+    IFCONST KIT_MAP
+      IFNCONST MAP_RAM
+MAP_RAM = 2                     ; the RAM bank the map keeps its bytes in
+      ENDIF
+; MapKeep: the map's kept bytes, MKEEP on, to RAM bank MAP_RAM (carry set)
+; or back from it (carry clear), so the walker and the rooms visited outlast
+; the rooms. The kit clears only bank 0, the picture. Changes A and X.
+        SUBROUTINE
+MapKeep ldx #MAP_RAM
+        stx $3E
+        ldx #MKEEPN-1
+.l      bcc .ld
+        lda MKEEP,x
+        sta $F400,x
+        bcs .n
+.ld     lda $F000,x
+        sta MKEEP,x
+.n      dex
+        bpl .l
+        lda curslice
+        sta $3F
+        rts
+
+; MapRow: the twelve bytes at MROW to a row of the picture. Y = 79 - the
+; row. Uses wp. About 360 cycles.
+        SUBROUTINE
+MapRow  lda #RAM_PIC
+        sta $3E
+        ldx #11
+.l      lda ColWLo,x
+        sta wp
+        lda ColWHi,x
+        sta wp+1
+        lda MROW,x
+        sta (wp),y
+        dex
+        bpl .l
+        lda curslice
+        sta $3F
+        rts
+
+; FarRd: A = the byte at (mw),Y in slice X: a room's data that will not fit
+; in its own slice. Changes X.
+        SUBROUTINE
+FarRd   stx $3F
+        lda (mw),y
+        ldx curslice
+        stx $3F
+        rts
+    ENDIF
+
 ; DrawCell: A = shade 0-16, X = column 0-11, Y = row 0-7 of the 12 by 8
-; map of 8 by 8 squares in picture rows 0-63.
+; map of 8 by 8 squares in picture rows 0-63. Left out with KIT_NO_CELLS.
+    IFNCONST KIT_NO_CELLS
         SUBROUTINE
 DrawCell
         asl
@@ -611,10 +875,17 @@ DrawCell
         lda curslice
         sta $3F
         rts
+    ENDIF
 
+; The multiply, left out with KIT_NO_MULTIPLY; then the cartridge needs no
+; SL_SQUARES slice either.
+    IFNCONST KIT_NO_MULTIPLY
         include "mul.inc"
+    ENDIF
         include "font.inc"
+    IFNCONST KIT_NO_CELLS
         include "dither.inc"
+    ENDIF
 
 PlaceP0 .byte $40,$C0           ; the fine shift for each frame: even, odd
 PlaceP1 .byte $30,$B0

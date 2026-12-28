@@ -4,9 +4,9 @@
 
 **Play it in the browser, and download the ROM: <https://phosphor-deep.retroverse.studio>**
 
-A turn-based dungeon in green phosphor text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the screen turns from green to amber to red as you go deeper.
+A turn-based dungeon in glowing text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the map turns from green to amber to red as you go deeper. White says what happened, yellow what you can do, and your own line turns red when you are near death.
 
-**Status, 2026-12-01: prototype 9 (M8), the world.** A new adventure opens on a map of the land, drawn in dots: three regions, two dungeons in each, and the Phosphor Deep. Each lesser dungeon is the same place every visit, with its guardian asleep on a shard at the bottom; take the shard (a point of attack and one of defence) and fight your way back up past its risen dead. Home again, the map gives you a password, and CONTINUE on the title takes it back. Four shards open the Deep: nine floors, new every time, the dragon, the Phosphor, and the wraiths on the climb. The balance comes from simulating whole campaigns. `MANUAL.md` is the player's manual.
+**Status, 2026-12-28: prototype 10, the world in colour.** A new adventure opens on a map of the land, drawn in dots: three regions, two dungeons in each, and the Phosphor Deep. Each lesser dungeon is the same place every visit, with its guardian asleep on a shard at the bottom; take the shard (a point of attack and one of defence) and fight your way back up past its risen dead. Home again, the map gives you a password, and CONTINUE on the title takes it back. Four shards open the Deep: nine floors, new every time, the dragon, the Phosphor, and the wraiths on the climb. The balance comes from simulating whole campaigns. `MANUAL.md` is the player's manual.
 
 ## Build and play
 
@@ -15,7 +15,7 @@ Needs dasm, Python 3 with Pillow, and Stella.
 ```
 make            build/phosphor-deep.bin, 32K, cartridge type 3E
 make run        play it in Stella
-make test       the level, monster and options tests
+make test       the level, monster, options and colour tests
 ```
 
 | Control | What it does |
@@ -28,7 +28,7 @@ make test       the level, monster and options tests
 | Left difficulty at A | Monsters hit 1 harder (or OPTIONS, MONSTERS) |
 | Right difficulty at A | Healing every 16 turns, not 8 (or OPTIONS, HEALING) |
 
-The title's second entry, OPTIONS, sets the display (scanlines or flicker), the sound (on or off), the phosphor (by depth, or always green, amber or white) and how fast a held stick walks (normal, fast, slow). Up and down choose, left and right change, fire goes back. The settings last until the power goes off.
+The title's second entry, OPTIONS, sets the display (scanlines or flicker), the sound (on or off), the phosphor (colours by depth, or the whole screen always green, amber or white) and how fast a held stick walks (normal, fast, slow). Up and down choose, left and right change, fire goes back. The settings last until the power goes off.
 
 In Stella: arrow keys, Space for fire, F2 for RESET, F1 for SELECT, F4 for the colour switch.
 
@@ -50,13 +50,15 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
 | `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |
 | `tools/mkdata.py` | The terrain, monsters (and what each kill is worth), message, tombstone and win-screen templates, status line and font tables |
+| `tools/mkrows.py` | The colour of every row of every screen, and the rules for them |
 | `tools/screen_text.py` | Reads the screen back as text from screenshots |
 | `tests/walk.py` | Plays a list of moves headless and prints the screen after each |
 | `tests/levels.py` | Every seed's level can be walked to the stairs; the cartridge's levels, monsters and level records match the model tile for tile; the dragon and the treasure where they belong |
 | `tests/monsters.py` | Plays hundreds of turns beside the rules model, comparing after every one; death and the tombstone; the whole ending (down to the treasure, up through every kept level, the win screen); gear; the slowest screen line; both difficulty settings |
 | `tests/options.py` | The options page, and what each setting does in the game, pause included |
+| `tests/colours.py` | The colour of every row of each kind of screen, read off the television chip, and no frame running long when the colours change |
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
-| `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROM |
+| `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROMs. Prototype 9 is the last in one colour |
 | `m0/` | The first display experiment: 12 columns, no flicker, 8K + SuperChip |
 | `m1/` | The flicker test: the same screen with 30 Hz flicker and with scanlines, fire to switch (`make run-m1`) |
 | `Phosphor Deep Spec.md` | The design, the decisions, and what is still open |
@@ -65,7 +67,9 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 
 The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980): the screen, the lit rooms and dark corridors, the doorway rule, the tombstone, and going down for a prize then carrying it back up. NetHack, by the NetHack DevTeam (1987), grown from Jay Fenlason's Hack (1982) and Andries Brouwer's work on it, gave two more ideas: monsters that share a letter with their kind, and a way home with the prize that is harder than the way down. Neither has any connection with this project; `MANUAL.md` section 20 says more. The 96 by 80 picture and the lab kit come from [B3/S23](https://github.com/retroverse-studios/b3s23) and [Hands-on AI Lab](https://github.com/retroverse-studios/hands-on-ai-lab), through [atari-lab-kit](https://github.com/retroverse-studios/atari-lab-kit).
 
-The code, the tools that check it and the documents were written with generative AI under Michael Borck's direction. [`AI-USE.md`](AI-USE.md) has the full account.
+## Who made this, and how
+
+Phosphor Deep is a RetroVerse Studios project by Michael Borck. The code, the tools that check it and the documents were written with generative AI models under his direction. [`AI-USE.md`](AI-USE.md) has the full account.
 
 ## Licence
 

@@ -32,6 +32,39 @@
         sta GRP1                ; 57 / 60
         ENDM
 
+; HROW: HLINE for the top line of a row whose colour comes from the table of
+; rows (KIT.md, "A colour for every row"). The table's RAM bank is in the
+; window on entry, and the picture's from cycle 9. There is no time left for
+; the cursor, which the row's bottom line looks for. {1}-{7} as HLINE.
+        MAC HROW
+        ldx ROWCOL,y            ; 4
+        lda #RAM_PIC            ; 6
+        sta $3E                 ; 9
+        stx COLUP0              ; 12
+        stx COLUP1              ; 15
+        IF {7}
+        bit frame               ; 18
+        ENDIF
+        lda {1},y               ; 19 / 22
+        sta GRP0                ; 22 / 25
+        lda {2},y               ; 26 / 29
+        sta GRP1                ; 29 / 32
+        ldx {5},y               ; 33 / 36
+        lda {3},y               ; 37 / 40
+        sta GRP0                ; 40 / 43
+        lda {4},y               ; 44 / 47
+        sta GRP1                ; 47 / 50
+        stx GRP0                ; 50 / 53
+        lda {6},y               ; 54 / 57
+        sta GRP1                ; 57 / 60
+        ENDM
+
+; ROWS n: from the next frame the picture's rows take the colours of list n.
+        MAC ROWS
+        lda #$80 | {1}
+        sta nextroom
+        ENDM
+
 ; PAIRROW: one row of two characters, g1 on the left, g2 on the right,
 ; from font table {1}, written at (wp),y; then up a row.
         MAC PAIRROW

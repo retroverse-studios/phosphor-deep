@@ -36,6 +36,7 @@ rt0     ds 1                    ; scratch
 rt1     ds 1
 rt2     ds 1
 LROW    ds 1                    ; the room row PENDLIGHT lights next
+PAINTED ds 1                    ; the list of colours on the screen (Paint)
 lbuf    ds 12                   ; a half line: tiles, then characters
 
 ; Only while a level is made (RST 0), so they share bytes with ones only

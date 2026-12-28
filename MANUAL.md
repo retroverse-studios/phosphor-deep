@@ -2,7 +2,7 @@
 
 A roguelike for the Atari 2600. One player.
 
-This manual is for prototype 9, the first with the world map.
+This manual is for prototype 10, the first with a colour for each part of the screen.
 
 ## 1. The Phosphor
 
@@ -22,7 +22,7 @@ Bring back four shards and their light will show you the way into the Deep. Take
 
 One joystick. The game also uses the console's switches, all of them optional (section 15).
 
-The cartridge holds 32K of program and 10K of memory in 1K banks: one for the picture and one for each floor of a dungeon, so a floor stays as you left it. There is no processor in the cartridge. The console's own 6507 does everything.
+The cartridge holds 32K of program and 11K of memory in 1K banks: one for the picture, one for each floor of a dungeon and one for the colours, so a floor stays as you left it. There is no processor in the cartridge. The console's own 6507 does everything.
 
 ## 3. The title
 
@@ -49,7 +49,7 @@ THE OLD BARROW
 HP12/12 $0000 )3 [1  *0
 ```
 
-The first is the region, the second the dungeon. The third says how many floors it has, or CONQUERED. SHARD TAKEN. if you have been to the bottom already, or for the Deep, SEALED. BRING 4 SHARDS. until you have them. The last line is your hero: hit points now and at most, gold, attack `)`, defence `[`, and how many shards you carry `*`.
+The first is the region, the second the dungeon, both in the region's colour: green, amber or red, the redder the more dangerous. The third says how many floors it has, or CONQUERED. SHARD TAKEN. if you have been to the bottom already, or for the Deep, SEALED. BRING 4 SHARDS. until you have them. The last line is your hero: hit points now and at most, gold, attack `)`, defence `[`, and how many shards you carry `*`.
 
 A conquered dungeon gets a small flag over its mark. You cannot go into it again, but pressing the button on it shows its password.
 
@@ -72,6 +72,17 @@ The status line is the same as the map's, except that the last part, `DL`, is th
 Each floor is dark when you arrive. You see the room you are in and nothing else. Walk through a door and the next room appears whole. In a corridor you see only the eight squares around you, but everything you have seen stays on the map.
 
 What lies in a room shows only while you are in there with it: gold, potions, swords, armour and monsters. Step out into a corridor and the room keeps its walls on your map, but not what was in it.
+
+### The colours
+
+| Colour | What it means |
+|---|---|
+| Green, amber or red | The map. It has the colour of the region you are in, and in the Phosphor Deep it changes as you go down |
+| White | What happened: THE ORC HITS YOU. |
+| Yellow | What you can do now: STAIRS. FIRE TO DESCEND. |
+| The status line in red | You are near death: a third of your most hit points, or fewer. While you are well it is white |
+
+If you would rather have the whole screen in one colour, see PHOSPHOR in section 14.
 
 ## 6. Moving
 
@@ -205,7 +216,7 @@ Choose OPTIONS on the title. Up and down choose a setting, left and right change
 |---|---|
 | DISPLAY | SCANLINES: the whole screen every frame, a terminal's scanlines across it. FLICKER: half the screen a frame, solid dots, best on a glowing tube |
 | SOUND | ON or OFF |
-| PHOSPHOR | BY DEPTH: each region in its own colour, and the Deep from green to amber to red as you go down. Or always GREEN, AMBER or WHITE |
+| PHOSPHOR | BY DEPTH: the map in its region's colour, and the Deep's from green to amber to red as you go down, with the words in white and yellow. Or the whole screen always GREEN, AMBER or WHITE |
 | WALK | How fast a held stick walks: NORMAL, FAST or SLOW |
 | MONSTERS | LEFT SWITCH: the left difficulty switch decides. NORMAL, or HARD: every monster hits one point harder |
 | HEALING | RIGHT SWITCH: the right difficulty switch decides. NORMAL, a hit point every 8 turns, or SLOW, every 16 |
@@ -224,7 +235,7 @@ Choose OPTIONS on the title. Up and down choose a setting, left and right change
 
 With four shards the Deep opens. Its mark on the chart is the pit.
 
-The Deep is not like the others. It has nine floors, and they are new every time you go in, laid out afresh as you reach them. The deeper you go, the hotter the glow: green on the first floors, amber in the middle, red near the bottom. The monsters get worse as the light does.
+The Deep is not like the others. It has nine floors, and they are new every time you go in, laid out afresh as you reach them. The deeper you go, the hotter the map glows: green on the first floors, amber in the middle, red near the bottom. The monsters get worse as the light does.
 
 On the eighth floor the dragon sleeps on the stairs down. There is no way past it.
 

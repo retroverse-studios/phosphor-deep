@@ -22,7 +22,7 @@
 COMPOSE_TICKS   = 25              ; tests/monsters.py: 22.3 at worst
 LIGHT_TICKS     = 14
 MAP_TICKS       = 19            ; a unit of the chart: tests/monsters.py measures it
-BLINK_TICKS     = 17            ; a row of a blinking mark: so does it
+BLINK_TICKS     = 18            ; a row of a blinking mark: so does it
 TURN_TICKS      = 27
 DEAD_WAIT       = 60            ; frames before fire starts a new game
 
@@ -69,7 +69,7 @@ PassInit
         sta DIRTY+2
         lda #$03                ; (half lines 24 and 25 are the last)
         sta DIRTY+3
-        jmp MapCol
+        rts
 
 ; Hero: a new hero, before any dungeon.
 Hero    lda #1
@@ -87,6 +87,8 @@ Hero    lda #1
         sta MNAME
         sta WORLD
         sta DUNGEON
+        lda #$FF                ; no colours of ours yet
+        sta PAINTED
         lda #P_ATK
         sta ATK
         lda #P_DEF
@@ -146,16 +148,6 @@ Enter   stx GSTEP
         sta DIRTY+2
         lda #$03                ; half lines 24 and 25: the status line
         sta DIRTY+3
-        ldx DUNGEON             ; the dungeon's colour; the Deep's changes as
-        lda DunCol,x            ; you go down
-        bne .opt
-        ldx DEPTH
-        lda DepthCol,x
-.opt    ldy OPT_PHOS            ; unless the options fix it
-        beq .col
-        lda FixedCol,y
-.col    sta COLUP0
-        sta COLUP1
         rts
 
 ; MapEnter: the world map (RST 4), the chosen place the dungeon the hero was
@@ -188,11 +180,7 @@ MapEnter
         sta BROW
         lda #0                  ; no password showing
         sta MPASS
-MapCol  lda #$CA                ; the map in green, unless the options say
-        ldy OPT_PHOS
-        beq .col
-        lda FixedCol,y
-        jmp .col
+        rts
 
 ; MapSite: the chosen place's floors, and the shards the hero has.
 MapSite ldx SITE
@@ -208,17 +196,88 @@ MapSite ldx SITE
         stx MSHARDS
         rts
 
-; Index: depth 0-9. Green, then amber, then red.
-DepthCol .byte $CA,$CA,$CA,$C8,$2A,$2A,$28,$46,$44,$42
-; Index: OPT_PHOS 1-3, green, amber, white.
-FixedCol = * - 1
-        .byte $CA,$2A,$0E
+; Paint: the screen's list of colours (tools/mkrows.py), once a frame. The
+; kit is asked for it only when it changes: it takes 20 ticks of a frame.
+        SUBROUTINE
+Paint   lda OPT_PHOS
+        beq .rst
+        clc                     ; one colour for everything
+        adc #ROWS_ONE-1
+        bne .set
+.rst    ldx RST
+        cpx #4
+        beq .map
+        lda #ROOM_PASS          ; the CONTINUE screen, or won: a list each
+        bcs .set
+        lda #ROWS_WIN
+        cpx #3
+        beq .set
+        ldy #0                  ; Y = 1 near death: a third of the most HP, or
+        sed                     ; less
+        lda HP
+        clc
+        adc HP
+        bcs .ok
+        adc HP
+        bcs .ok
+        cmp HPMAX
+        beq .low
+        bcs .ok
+.low    iny
+.ok     cld
+        sty wp
+        lda DUNGEON             ; the place: a lesser dungeon, or the Deep's
+        cmp #DEEP               ; floor
+        bne .p
+        lda DEPTH
+        adc #DEEP-2             ; (carry set: DEEP - 1 more)
+.p      cpx #2
+        beq .dead
+        asl                     ; four lists a place
+        ora wp
+        asl
+        ldx MSG
+        ora MsgDoes,x
+        clc
+        adc #ROWS_PLAY
+        bne .set
+.dead   clc
+        adc #ROWS_DEAD
+        bne .set
+.map    ldx SITE                ; the map: can fire go in? (as MapLine)
+        lda MPASS
+        bne .told
+        lda WORLD
+        and BitTab,x
+        bne .told
+        cpx #DEEP
+        bne .may
+        lda MSHARDS
+        cmp #SHARDS_NEEDED
+        bcc .told
+.may    txa
+        clc
+        adc #ROWS_MAP
+        bne .set
+.told   txa
+        clc
+        adc #ROWS_MAP+NDUN
+.set    cmp PAINTED
+        beq .x
+        sta PAINTED
+        ora #$80
+        sta nextroom            ; (as the kit's ROWS)
+.x      rts
 
 ; ---------------------------------------------------------------- the frame's work
 ; A = 0 in the first spell (input is fresh), 1 in the second.
         SUBROUTINE
 DeepWork
-        sta rt1
+        tax
+        beq .first
+        jsr Paint               ; what the frame has changed, in its colours
+        lda #1
+.first  sta rt1
         lda RST
         bne .play
 .make   ldx GSTEP             ; making the level, a unit at a time
