@@ -67,6 +67,7 @@ run-m1: $(M1)
 	stella -pp NO $(M1)
 
 test: $(ROM)
+	$(PY) tools/report.py check
 	$(PY) tests/levels.py
 	$(PY) tests/monsters.py
 	$(PY) tests/options.py
