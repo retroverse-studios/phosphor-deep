@@ -58,6 +58,6 @@ BLIT    = RoomX0+10             ; and whether inverted
 PWB     = RoomX0+11             ; a password's five bytes (world.inc)
 PWBUF   = RoomX0+16             ; and its eight letters, 0-31
 ; Only on the map and the CONTINUE screen (RST 5), where no step is taken.
-MPASS   = DX                    ; 1: the map shows the password
+MPASS   = DX                    ; 1: the map shows the password; 2: it is still to be made
 PWPOS   = DY                    ; the letter being changed
 TROOM   = DY                    ; the stairs' room

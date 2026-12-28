@@ -65,6 +65,10 @@ GenHi   .byte >(PlanRoom-1), >(ClearRow-1), >(RoomRow-1), >(Link-1), >(Items-1),
         SUBROUTINE
 PlanRoom
         ldx GI
+        bne .room
+        jsr LogFloor
+        ldx #0
+.room
         lda #4                  ; 4-7 wide
         jsr RandN
         adc #4                  ; (RandN leaves carry clear)
@@ -112,6 +116,33 @@ PlanRoom
         jmp NextStep
 .x      clc
         rts
+
+; LogFloor: a new floor, for the report (code_zp.inc): the deepest now. The
+; first of a dungeon starts its count of turns and its fewest HP.
+        SUBROUTINE
+LogFloor
+        ldx #L_LIST
+        jsr LogRd
+        and #$F0
+        ora DEPTH
+        jsr LogWr
+        ldx DEPTH
+        dex
+        bne .x
+        ldx #L_STATE
+        jsr LogRd
+        and #$08                ; its guardian lives, and it is not in the list
+        ora #$01
+        jsr LogWr
+        ldx #L_TURNS
+        lda #0
+        jsr LogWr
+        inx
+        jsr LogWr
+        inx                     ; L_LOW
+        lda HP
+        jmp LogWr
+.x      rts
 
 CellX   .byte 0, 8, 16, 0, 8, 16
 CellY   .byte 0, 0, 0, 6, 6, 6

@@ -666,6 +666,7 @@ def passwords(r):
         poke(lab, "GOLD", to_bcd(gold // 100), 1)
         site = next(n for n in range(6) if world >> n & 1)
         poke(lab, "RoomX0", site)                         # SITE: a conquered one
+        poke(lab, "DX", 0)                                # MPASS: no password up (fire again opens the report's code)
         lab.press(fire=True)                              # its password
         lab.frames(20)
         got = "".join(password.ALPHABET[lab.z("RoomX0", 16 + i)] for i in range(8))

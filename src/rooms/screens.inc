@@ -45,7 +45,12 @@ MapLine cpx #9
 .none   lda #$FF                ; the chart's: nothing to draw
         sta COMPOSED
         rts
-.reg    ldy SITE
+.reg    lda MPASS               ; with the password up, how to get the code
+        beq .region
+        lda #<MapCodeT
+        ldy #>MapCodeT
+        bne .go
+.region ldy SITE
         ldx DunRegion,y
         lda RegLo,x
         ldy RegHi,x

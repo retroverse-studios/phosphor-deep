@@ -125,6 +125,16 @@ def path(g, goal, avoid=()):
     return None
 
 
+def rest(g):
+    """Wait a turn. On stairs that go somewhere fire is not a wait, so step off them first."""
+    if g.tile(g.px, g.py) == gen.T_STAIRS or g.tile(g.px, g.py) == gen.T_UP and g.got:
+        s = path(g, lambda x, y: g.tile(x, y) == gen.T_FLOOR and g.monster_at(x, y) is None)
+        if s:
+            g.step(*s)
+            return
+    g.wait()
+
+
 def floor(g, st):
     """Play one floor until it is left ('down', 'up', 'out') or the hero is dead (None)."""
     want = st.rnd.random() < st.curious     # look into every room before going down?
@@ -139,12 +149,12 @@ def floor(g, st):
             if s:
                 g.step(*s)
             else:
-                g.wait()
+                rest(g)
             continue
         guard = next((m for m in g.mons if m and m[2] in GUARDS), None)
         met = guard and g.room(guard[0], guard[1]) in g.lit
         if g.hp < g.hpmax * (st.home if g.got else .95 if met else st.rest) and not any(m and m[4] & rules.AWAKE and g.visible(m[0], m[1]) for m in g.mons):
-            g.wait()
+            rest(g)
             continue
         here = g.room(g.px, g.py)
         things = {(x, y) for y in range(gen.H) for x in range(gen.W) if g.tile(x, y) >= gen.T_GOLD and g.room(x, y) in g.lit

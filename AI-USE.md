@@ -8,6 +8,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - Wrote the two early display experiments in [`m0/`](m0/) and [`m1/`](m1/).
 - Wrote the Python models in [`tools/`](tools/) that the cartridge follows: the generator, the rules and the passwords. Also the tools there that make the cartridge's tables, draw the world map a dot at a time, and take the screenshots.
 - Wrote the tests in [`tests/`](tests/).
+- Worked out how to send a hero to a phone in one QR code, and wrote the part of the cartridge that makes it. The idea of reports from the games is mine, and so is the gravestone.
 - Drafted the documents: the spec, the manual and the README.
 - Built the landing page ([`index.html`](index.html)) and the page round the web player in [`play/`](play/).
 
@@ -29,7 +30,7 @@ The trailer at the top of the game's page was made with [Trailerwright](https://
 
 ## What AI did not make
 
-The tools the cartridge is built and run with were written by people: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator. The web player in `play/` is Stellerator, from the [6502.ts](https://github.com/6502ts/6502.ts) project by Christian Speckner and contributors, release 1.1.2, used unchanged.
+The tools the cartridge is built and run with were written by people: the [dasm](https://dasm-assembler.github.io/) assembler and the [Stella](https://stella-emu.github.io/) emulator. The web player in `play/` is Stellerator, from the [6502.ts](https://github.com/6502ts/6502.ts) project by Christian Speckner and contributors, release 1.1.2, used unchanged. The QR code is an open standard, by Denso Wave, and [zbar](https://github.com/mchehab/zbar) reads the cartridge's code in a check.
 
 The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). Two more ideas come from NetHack, by the NetHack DevTeam (1987), grown from Jay Fenlason's Hack (1982) and Andries Brouwer's work on it. The README and section 20 of the [manual](MANUAL.md) say which ideas. Neither game has any connection with this project.
 
@@ -41,6 +42,7 @@ The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). T
 - `tests/monsters.py` plays hundreds of turns beside the rules model and compares after every one. It also checks death and the tombstone, the ending, the gear and both difficulty settings.
 - `tests/options.py` checks the options page and what each setting does in the game.
 - `tests/colours.py` reads the colour of every row off the model's television chip, on each kind of screen, and checks that no frame runs long when the colours change.
+- `tests/reports.py` plays whole adventures on the cartridge beside the rules model, and compares each report's code with the one `tools/report.py` makes, square for square. The page that opens has [checks of its own](https://github.com/retroverse-studios/reports).
 - Some checks read the screen back from screenshots taken in an emulator built on 6502.ts. That emulator is not in this repo.
 - The balance of the fights comes from simulated campaigns played by a bot in the rules model.
 - The model of the console the tests run in is part of the kit, so it too was made with generative AI models.

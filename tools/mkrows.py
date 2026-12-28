@@ -39,15 +39,21 @@ def world(site, does):
     return bands((0, GREEN), (54, REGION[mkdata.DUNGEONS[site][1]]), (66, DOES if does else SAYS), (72, SAYS))
 
 
+def passed(site):
+    """The same with the password up: how to get the report, the dungeon, the password."""
+    return bands((0, GREEN), (54, DOES), (60, REGION[mkdata.DUNGEONS[site][1]]), (66, SAYS))
+
+
 SITES = range(len(mkdata.DUNGEONS))
 MENU = bands((0, GREEN), (7, SOFT), (22, TEXT), (63, DOES))
 OPTS = bands((0, GREEN), (6, TEXT), (54, DOES))
 PASS = bands((0, SAYS), (30, GREEN), (54, DOES))
 GROUPS = [
     ("ROWS_PLAY", [level(p, does, low) for p in PLACES for low in (0, 1) for does in (0, 1)]),
-    ("ROWS_DEAD", [bands((0, DOES), (6, p), (66, SAYS), (72, DANGER)) for p in PLACES]),    # the stone, then who did it
-    ("ROWS_MAP", [world(s, 1) for s in SITES] + [world(s, 0) for s in SITES]),
-    ("ROWS_WIN", [bands((0, DOES), (6, GREEN), (42, SAYS))]),
+    ("ROWS_DEAD", [bands((0, DOES), (12, p), (66, SAYS), (72, DANGER)) for p in PLACES]),    # the stone, then who did it
+    ("ROWS_MAP", [world(s, 1) for s in SITES] + [world(s, 0) for s in SITES] + [passed(s) for s in SITES]),
+    ("ROWS_WIN", [bands((0, DOES), (12, GREEN), (42, SAYS))]),
+    ("ROWS_CODE", [bands((0, SAYS), (72, DOES))]),      # the code's page: what to do with it, and the way back
     ("ROWS_ONE", [bands((0, c)) for c in ONE]),
 ]
 LISTS = [MENU, world(0, 1), OPTS, PASS]             # the rooms' own, by number

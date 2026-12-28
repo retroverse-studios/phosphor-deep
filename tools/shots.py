@@ -4,6 +4,7 @@ planned route and keep one frame at each stop. The picture is drawn whole
 on every frame (the kit's scanlines), so one frame is what the eye sees.
 
     python3 tools/shots.py            writes docs/img/*.png
+    python3 tools/shots.py to_death tomb code     one of the games, and only those of its pictures
 
 Every level is made at random, from the frame the player went down on, so
 the route can't be planned in advance (the Deep's), or is the same every
@@ -404,6 +405,10 @@ def to_death(p):
     assert p.z("RST") == 2, "the player would not die"
     p.run_to(p.lab.n + 100)
     p.shot("tomb")
+    f = p.lab.n                                # right: the report's code
+    p.tap("R", f)
+    p.run_to(f + 200)
+    p.shot("code")
 
 
 def pictures(p):
@@ -433,7 +438,7 @@ def pictures(p):
         seen = screen_text.read([str(png)])
         want = p.screens[n]
         if name in MAPS:                           # (the chart throws the reader's lines out:
-            text = "\n".join(want[9:13] if name != "continue" else want[5:6])   # (the four under it must be there, in order;
+            text = "\n".join(want[11:13] if name == "code" else want[9:13] if name != "continue" else want[5:6])   # (the four under it must be there, in order;
                                                                     # the CONTINUE screen's password line)
             differ = text not in "\n".join(seen)
         else:
@@ -443,14 +448,16 @@ def pictures(p):
             print(f"{name}: the checker and the 6507 differ at frame {n}")
             for a, b in zip(seen, p.screens[n]):
                 print(f"  |{a}|  |{b}|")
-        Image.open(png).convert("RGB").save(OUT / f"{name}.png", optimize=True)
+        if not ONLY or name in ONLY:
+            Image.open(png).convert("RGB").save(OUT / f"{name}.png", optimize=True)
         print(f"{name}: frame {n}")
         for line in seen:
             print(f"    |{line}|")
     return same
 
 
-MAPS = ("map", "password", "world", "continue")
+MAPS = ("map", "password", "world", "continue", "code")
+ONLY = [a for a in sys.argv[1:] if a not in ("barrow", "deep", "to_death")]     # these pictures only
 
 
 def main():
@@ -461,6 +468,8 @@ def main():
         story(p)
         same = pictures(p) and same
 
+    if ONLY:
+        sys.exit(0 if same else 1)
     # the options page, the phosphor set to amber
     args = ["node", str(CHECK), str(ROM), "--cart", "3E", "--frames", "260", "--shots", "250",
             "--tap", "down@50", "--tap", "down@65", "--tap", "fire@80", "--tap", "down@140", "--tap", "down@170",

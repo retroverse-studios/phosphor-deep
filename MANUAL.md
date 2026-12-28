@@ -2,7 +2,7 @@
 
 A roguelike for the Atari 2600. One player.
 
-This manual is for prototype 10, the first with a colour for each part of the screen.
+This manual is for prototype 11, the first whose heroes can have a report.
 
 ## 1. The Phosphor
 
@@ -22,7 +22,7 @@ Bring back four shards and their light will show you the way into the Deep. Take
 
 One joystick. The game also uses the console's switches, all of them optional (section 15).
 
-The cartridge holds 32K of program and 11K of memory in 1K banks: one for the picture, one for each floor of a dungeon and one for the colours, so a floor stays as you left it. There is no processor in the cartridge. The console's own 6507 does everything.
+The cartridge holds 32K of program and 12K of memory in 1K banks: one for the picture, one for each floor of a dungeon, one for the colours and one for what your hero has done, so a floor stays as you left it. There is no processor in the cartridge. The console's own 6507 does everything.
 
 ## 3. The title
 
@@ -157,6 +157,8 @@ PASSWORD: 93E5 ZSZR
 
 Write it down. Section 19 has room for it.
 
+The line above it says FIRE AGAIN FOR A REPORT. Press the button once more and the game draws a square code for your phone, with everything your hero has done so far. Section 17 says what is in it.
+
 ## 12. Passwords
 
 A password is eight letters and digits. It holds the dungeons you have conquered, your most hit points, your attack and defence, and your gold. It never uses I, O, 0 or 1, so there is nothing to mix up.
@@ -241,11 +243,30 @@ On the eighth floor the dragon sleeps on the stairs down. There is no way past i
 
 On the ninth lies the Phosphor. It is worth a thousand gold, and the moment you touch it the Deep knows. Every floor you climb into wakes, and wraiths rise in its empty rooms, and a wraith hits harder than anything but the dragon. This is where the extra shards earn their keep. Each shard you carry beyond the four that opened the Deep holds back the dead, and fewer wraiths rise.
 
-Climb out of the first floor with the Phosphor and the game is won. There is no password after that, because there is nothing left to do but tell someone.
+Climb out of the first floor with the Phosphor and the game is won. There is no password after that, because there is nothing left to do but tell someone. Push the stick right and the game helps you do that too (section 17).
 
 ## 17. Death
 
 At 0 hit points you die, wherever you are, and there is no saving it. A tombstone shows how deep you got, how much gold you died with, and what killed you. Press the button and a new adventure begins, with nothing conquered. That is what the passwords are for.
+
+### A report of your hero
+
+At the tombstone, or when you are home with the Phosphor, push the stick right. The game draws a square code, which takes about two seconds. Point your phone's camera at it and a page opens:
+
+- a gravestone with who killed you and where, or the way out into the daylight;
+- the floor you fell on, as far as you had seen it. A button shows the rest: the potion in the next room, and what was asleep there;
+- the password you last had, to go back with;
+- the road you took, how long each dungeon was, and how close it came;
+- what you killed;
+- if you died in the Phosphor Deep or came home from it, its floors. They are new every time, so nobody else will walk yours.
+
+You can name the hero, print the page, and save it. Saved heroes stay in your own browser. The code holds the game and nothing about you.
+
+Press the button, or push the stick left, to go back to the tombstone. A hero still on the road can have a report too: on the map, press the button on a conquered dungeon for its password, and again for the code.
+
+A password holds the hero, but not the adventure. After CONTINUE, a report counts from that password on.
+
+To see one without playing, open <https://reports.retroverse.studio/phosphor-deep/samples.html>. A program played those heroes.
 
 ## 18. Hints
 

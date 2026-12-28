@@ -41,6 +41,7 @@ TrnHi   .byte >(TurnUnit-1)
 TurnUnit
         ldx MTURN
         bne .mon
+        jsr LogTurn
         inc TURNS               ; every 8th turn, 1 HP back (16th: slow)
         ldx #OPT_HEAL
         lda #$80                ; (the right difficulty switch)
@@ -143,7 +144,8 @@ PlayerHits
         sta rt1
         lda #MSG_HIT
         jmp Say
-.kill   ldx mk                  ; killed: the most HP grows by the kind's
+.kill   jsr LogKill
+        ldx mk                  ; killed: the most HP grows by the kind's
         lda MonGain,x           ; gain, and HP with it (99 at most)
         pha
         sed
@@ -246,6 +248,8 @@ Arrive  ldx PX
 .g9     rts
 .ng     cmp #T_POTION
         bne .gear
+        ldx #L_POTIONS
+        jsr LogInc
         lda HPMAX
         sta HP
         lda #MSG_HEAL
@@ -464,6 +468,7 @@ MonHits ldx #OPT_MON            ; hard: 1 more
         beq .dead
         bcc .dead
         sta HP
+        jsr LogLow
         jsr TMarkStatus
         lda #SND_HURT
         sta rt1
@@ -471,6 +476,8 @@ MonHits ldx #OPT_MON            ; hard: 1 more
         jmp Say
 .dead   lda #0                  ; dead: the tombstone, over the whole screen
         sta HP
+        jsr LogLow
+        jsr LogSide
         lda #2
         sta RST
         lda #DEAD_WAIT          ; and fire does nothing for a moment
@@ -563,6 +570,53 @@ TMonAt  ldx #NMON-1
 .x      rts
 .f      clc
         rts
+
+; For the report (code_zp.inc, tools/report.py): the turns, what is killed,
+; the fewest HP, and which side the killer stood on.
+        SUBROUTINE
+LogTurn ldx #L_TURNS+1
+        jsr LogRd
+        clc
+        adc #1
+        jsr LogWr
+        cmp #0
+        bne .x
+        dex
+        jmp LogInc
+.x      rts
+
+LogKill ldy mk
+        ldx KillAt,y
+        beq .guard
+        jmp LogInc
+.guard  ldx #L_STATE            ; a guardian
+        jsr LogRd
+        ora #2
+        jmp LogWr
+
+LogLow  ldx #L_LOW
+        jsr LogRd
+        cmp HP
+        bcc .low
+        lda HP
+        jmp LogWr
+.low    rts
+
+LogSide lda #1                  ; three rows of three, less the hero's own place
+        sec
+        sbc DY                  ; (DX and DY are from the killer to the hero)
+        sta rt0
+        asl
+        adc rt0
+        sec
+        adc #0
+        sec
+        sbc DX
+        cmp #4
+        bcc .s
+        sbc #1
+.s      ldx #L_AT
+        jmp LogWr
 
 ; The game slice's MarkCell, MarkStatus, SetMsg and SoundStart, for this one.
         SUBROUTINE

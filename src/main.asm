@@ -4,10 +4,8 @@
 
         processor 6502
 
-SLICES          = 16            ; 32K: 2K slices, the last is the kit's fixed slice
+SLICES          = 16            ; 32K: 2K slices, the last is the kit's fixed slice. 1, 2, 13 and 14 are empty
 SL_MENU         = 0
-SL_SQUARES      = 1             ; the kit's multiply tables (the kit needs them)
-SL_DATA         = 2             ; help pages
 SL_DEEP         = 3             ; the game
 SL_OPTS         = 4             ; the options page
 SL_GEN          = 5             ; the level slice: the generator, the monsters' turn
@@ -15,6 +13,11 @@ SL_TEXT         = 6             ; the text slice: composing the screen's lines, 
 SL_TURN         = 7             ; the turn's slice: the monsters' turn after the player's
 SL_WORLD        = 8             ; the world slice: the world map's chart, and passwords
 SL_SCREEN       = 9             ; the screens slice: the lines of the map and the CONTINUE screen
+SL_CODE         = 11            ; the code's page: the adventure as a QR code
+SL_PACK         = 12            ; and what the code says
+KIT_NO_MULTIPLY = 1             ; parts of the kit the game does not use
+KIT_NO_HELP     = 1
+KIT_NO_CELLS    = 1
 KIT_DISPLAY_SWITCH = 1          ; scanlines or flicker, the player chooses (KIT.md)
 KIT_ROW_COLOUR  = 1             ; a colour for every row (KIT.md): tools/mkrows.py
 KIT_ROW_RAM     = 10            ; its table's RAM bank: the levels have 1 to 9
@@ -27,7 +30,7 @@ NITEMS          = 3
 ROOM_DEEP       = 1
 ROOM_OPTS       = 2
 ROOM_PASS       = 3             ; the game's room, from its CONTINUE screen
-HELP_DEEP       = 0
+ROOM_CODE       = 4             ; the code's page
 
 ; The settings, which every room keeps: the kit clears no room's variables,
 ; and these come before all of them. 0 at power on is the default. The
@@ -56,7 +59,9 @@ OPTSZP_END
         ENDIF
 ZPEND   = DEEPZP_END
 
+        include "rooms/code_zp.inc"
         include "rooms/rand.inc"
+        include "send.inc"
 
         seg code
 
@@ -65,13 +70,9 @@ ZPEND   = DEEPZP_END
         include "kit_menu.inc"
         include "cart_rooms.inc"
 
-        org SL_SQUARES * $800
+        org 1 * $800
         rorg $F000
-        include "squares.inc"
-
-        org SL_DATA * $800
-        rorg $F000
-        include "help.inc"
+        ds 2 * $800, $FF
 
         org SL_DEEP * $800
         rorg $F000
@@ -130,8 +131,16 @@ ZPEND   = DEEPZP_END
         include "rows.inc"
         ECHO "slice 10, the rows' colours:", [$F800 - *]d, "bytes free"
 
-        org 11 * $800
+        org SL_CODE * $800
         rorg $F000
-        ds (SLICES - 12) * $800, $FF
+        include "rooms/code.inc"
+
+        org SL_PACK * $800
+        rorg $F000
+        include "rooms/pack.inc"
+
+        org 13 * $800
+        rorg $F000
+        ds (SLICES - 14) * $800, $FF
 
         include "kit_fixed.inc"

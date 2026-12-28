@@ -141,6 +141,39 @@ PicRow  lda #RAM_PIC
         sta $3F
         rts
 
+; The log of the adventure (rooms/code_zp.inc). LogRd: A = byte X of it. LogWr: A to
+; byte X. LogInc: byte X up by 1, but not past 255. A and X are kept, or as said; Y is lost.
+        SUBROUTINE
+LogRd   ldy #RAM_LOG
+        sty $3E
+        lda $F000,x
+        ldy curslice
+        sty $3F
+        rts
+LogInc  jsr LogRd
+        clc
+        adc #1
+        beq .x
+LogWr   ldy #RAM_LOG
+        sty $3E
+        sta $F400,x
+        ldy curslice
+        sty $3F
+.x      rts
+
+; RamRd: A = the byte at (wp),Y in RAM bank X. RamWr: A to (wp),Y there, wp
+; in the write port. X is lost.
+RamRd   stx $3E
+        lda (wp),y
+        ldx curslice
+        stx $3F
+        rts
+RamWr   stx $3E
+        sta (wp),y
+        ldx curslice
+        stx $3F
+        rts
+
 MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
          .byte <($F000+4*32),<($F000+5*32),<($F000+6*32),<($F000+7*32)
          .byte <($F000+8*32),<($F000+9*32),<($F000+10*32),<($F000+11*32)

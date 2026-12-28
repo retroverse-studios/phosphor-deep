@@ -6,15 +6,28 @@
 ; MROW counts the units: 0 to MAP_ROWS-1 a row of the chart each, then
 ; MAP_ROWS to MAP_ROWS+5 dungeon n's flag, if it is conquered.
 
+PASS_TICKS      = 40            ; making a password, and the report's log of it: tests/reports.py measures it
+
         SUBROUTINE
-WorldGo lda WGoHi,x
+WorldGo cpx #2                  ; before any more of the map, a password to be made
+        bcs .go
+        lda MPASS
+        cmp #2
+        bne .go
+        TIME_LEFT PASS_TICKS
+        bcc .later
+        dec MPASS
+        jsr MakePass
+.later  sec                     ; (the map asks again while there is time)
+        rts
+.go     lda WGoHi,x
         pha
         lda WGoLo,x
         pha
         rts
 
-WGoLo   .byte <(MapUnit-1), <(Blink-1), <(MakePass-1), <(TryPass-1)
-WGoHi   .byte >(MapUnit-1), >(Blink-1), >(MakePass-1), >(TryPass-1)
+WGoLo   .byte <(MapUnit-1), <(Blink-1), <(MakePass-1), <(TryPass-1), <(LogNew-1)
+WGoHi   .byte >(MapUnit-1), >(Blink-1), >(MakePass-1), >(TryPass-1), >(LogNew-1)
 
 ; MapUnit: the map's next unit (MROW).
         SUBROUTINE
@@ -149,9 +162,95 @@ DotBit  .byte $80, $40, $20, $10, $08, $04, $02, $01
 ; tools/password.py is the model, bit for bit: read it first. PWB is the
 ; five bytes, PWBUF the eight letters (0-31, ALPHABET's).
 
+; For the report (code_zp.inc, tools/report.py). LogNew: a new adventure.
+        SUBROUTINE
+LogNew  ldx #L_LIST
+        lda #0
+.l      jsr LogWr
+        dex
+        bne .l
+        rts
+
+; LogHero: the hero of the last password.
+LogHero ldx #L_PASS
+        lda HPMAX
+        jsr LogWr
+        inx
+        lda ATK
+        asl
+        asl
+        asl
+        asl
+        ora DEF
+        jsr LogWr
+        inx
+        lda GOLD+1
+        jsr LogWr
+        inx
+        lda GOLD
+        jmp LogWr
+
+; LogDone: the dungeon just conquered joins the list, if it has not yet.
+        SUBROUTINE
+LogDone ldx #L_STATE
+        jsr LogRd
+        lsr
+        bcc .x
+        asl
+        jsr LogWr
+        ldx #L_TURNS            ; its turns, 8191 at most
+        jsr LogRd
+        sta rt0
+        inx
+        jsr LogRd
+        sta rt1
+        lda rt0
+        cmp #32
+        bcc .few
+        lda #31
+        sta rt0
+        lda #$FF
+        sta rt1
+.few    ldx #L_LIST
+        jsr LogRd
+        sta rt2
+        clc
+        adc #$10
+        jsr LogWr
+        lda rt2
+        lsr
+        lsr
+        lsr
+        lsr
+        sta rt2
+        asl
+        adc rt2
+        adc #L_DONE
+        tax
+        lda DUNGEON
+        asl
+        asl
+        asl
+        asl
+        asl
+        ora rt0
+        jsr LogWr
+        inx
+        lda rt1
+        jsr LogWr
+        stx rt2
+        ldx #L_LOW
+        jsr LogRd
+        ldx rt2
+        inx
+        jmp LogWr
+.x      rts
+
 ; MakePass: the hero's password into PWBUF.
         SUBROUTINE
 MakePass
+        jsr LogDone
+        jsr LogHero
         lda HPMAX
         sta PWB
         lda ATK
@@ -290,6 +389,10 @@ TryPass ldy #0                  ; the 40 bits back, five a letter
         lda PWB+3
         and #$F0
         sta GOLD
+        ldx #L_STATE            ; the report's log: from a password
+        lda #$08
+        jsr LogWr
+        jsr LogHero
         clc
         rts
 .no     sec

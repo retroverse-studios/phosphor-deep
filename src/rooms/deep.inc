@@ -23,7 +23,7 @@ COMPOSE_TICKS   = 25              ; tests/monsters.py: 22.3 at worst
 LIGHT_TICKS     = 14
 MAP_TICKS       = 19            ; a unit of the chart: tests/monsters.py measures it
 BLINK_TICKS     = 18            ; a row of a blinking mark: so does it
-TURN_TICKS      = 27
+TURN_TICKS      = 29
 DEAD_WAIT       = 60            ; frames before fire starts a new game
 
 FAR_GEN         = 0             ; FarCall's routine
@@ -93,7 +93,9 @@ Hero    lda #1
         sta ATK
         lda #P_DEF
         sta DEF
-        rts
+        ldx #4                  ; LogNew
+        lda #SL_WORLD
+        jmp FarSlice
 
 ; NewLevel: make floor DEPTH of DUNGEON and redraw everything. A lesser
 ; dungeon's floor is made from its own seed (SeedLo, SeedHi), so it is the
@@ -250,7 +252,7 @@ Paint   lda RST
         bne .set
 .map    ldx SITE                ; the map: can fire go in? (as MapLine)
         lda MPASS
-        bne .told
+        bne .pass
         lda WORLD
         and BitTab,x
         bne .told
@@ -262,6 +264,10 @@ Paint   lda RST
 .may    txa
         clc
         adc #ROWS_MAP
+        bne .set
+.pass   txa                     ; the password up: how to get the report
+        clc
+        adc #ROWS_MAP+2*NDUN
         bne .set
 .told   txa
         clc
@@ -400,7 +406,9 @@ Input   lda btnNew
         beq .df
         dec REPEAT
         rts
-.df     lda btnNew
+.df     bit joyNew              ; right: the report's code
+        bmi ToCode
+        lda btnNew
         bpl .x
         jmp DeepInit
 .live   lda btnNew
@@ -428,6 +436,16 @@ Input   lda btnNew
         sta REPEAT
         jmp Step
 .x      rts
+
+; ToCode: to the code's page (code.inc), from Input: DeepWork is done.
+ToCode  pla
+        pla
+        lda #ROOM_CODE
+        sta room
+        lda #QS_WORDS
+        sta QST
+        sta QI
+        rts
 
 ; A held stick, by OPT_WALK (normal, fast, slow): frames to the first
 ; repeat, and between repeats.
@@ -607,15 +625,9 @@ Fire    lda MTURN
         jsr SoundStart
         jsr MapEnter
 ShowPass
-        lda #1                  ; and the password, to come back to it
-        sta MPASS
-        lda #22                 ; (line 11)
-        jsr MarkHalf
-        lda #23
-        jsr MarkHalf
-        ldx #2                  ; MakePass
-        lda #SL_WORLD
-        jmp FarSlice
+        lda #2                  ; and the password, to come back to it: to be
+        sta MPASS               ; made when there is time (WorldGo)
+        jmp MarkMap
 .phos   lda #3                  ; the Deep: the win screen over the whole screen
         sta RST
         lda #DEAD_WAIT          ; and fire does nothing for a moment
@@ -642,7 +654,10 @@ MapInput
         lda WORLD
         and BitTab,x
         beq .open
-        jmp ShowPass            ; conquered: the password again
+        lda MPASS               ; conquered: the password again, and then the report's code
+        beq .pass
+        jmp ToCode
+.pass   jmp ShowPass
 .open
         cpx #DEEP
         bne .go
@@ -680,7 +695,7 @@ MapInput
         jsr MapSite
         lda #0                  ; (the password put away)
         sta MPASS
-        lda #18                 ; its lines (9-11) drawn again
+MarkMap lda #18                 ; its lines (9-11) drawn again
 .m      pha
         jsr MarkHalf
         pla

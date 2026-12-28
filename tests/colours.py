@@ -110,6 +110,8 @@ def screens():
     check(lab, r, "the map, the Deep, open", (0, GREEN), (54, REGION[3]), (66, DOES), (72, SAYS))
     poke(lab, "RoomX0", 2); poke(lab, "WORLD", 0b100)
     check(lab, r, "the map, a conquered dungeon", (0, GREEN), (54, REGION[1]), (66, SAYS), (72, SAYS))
+    lab.press(fire=True)
+    check(lab, r, "the map, a password up", (0, GREEN), (54, DOES), (60, REGION[1]), (66, SAYS))
 
     for site, d in enumerate(mkdata.DUNGEONS[:DEEP]):
         lab.press(reset=True); lab.frames(10)
@@ -165,9 +167,16 @@ def screens():
     poke(lab, "MSG", MSG["UPSTAIRS"]); poke(lab, "HP", 1)
     check(lab, r, "near death on the stairs", *level(GREEN, DOES, DANGER))
     poke(lab, "HP", 0); poke(lab, "MSG", MSG["DIE"]); poke(lab, "RST", 2)
-    check(lab, r, "dead", (0, DOES), (6, GREEN), (66, SAYS), (72, DANGER))
+    check(lab, r, "dead", (0, DOES), (12, GREEN), (66, SAYS), (72, DANGER))
     poke(lab, "HP", 9); poke(lab, "MSG", MSG["WIN"]); poke(lab, "RST", 3)
-    check(lab, r, "won", (0, DOES), (6, GREEN), (42, SAYS))
+    check(lab, r, "won", (0, DOES), (12, GREEN), (42, SAYS))
+    lab.press("R"); lab.frames(110)
+    lab.frames(4)                                         # the report's code: only the two lines of text are the kit's
+    seen = []
+    lab.m.on_tia = lambda line, at, reg, v, pc: seen.append(v) if reg == COLUP0 else None
+    lab.frame()
+    lab.m.on_tia = None
+    r.append((seen[-16:] == [SAYS] * 8 + [DOES] * 8, f"the report's code: what to do with it white, the way back yellow{'' if seen[-16:] == [SAYS] * 8 + [DOES] * 8 else seen[-16:]}"))
 
     lab.press(reset=True); lab.frames(10)
     poke(lab, "flicker", 1)

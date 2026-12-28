@@ -6,7 +6,7 @@
 
 A turn-based dungeon in glowing text, written in 6502 assembly with no processor in the cartridge. Each move is one press of the stick. A room appears whole when you step into it, corridors appear as you walk them, monsters come after you, and the map turns from green to amber to red as you go deeper. White says what happened, yellow what you can do, and your own line turns red when you are near death.
 
-**Status, 2026-12-28: prototype 10, the world in colour.** A new adventure opens on a map of the land, drawn in dots: three regions, two dungeons in each, and the Phosphor Deep. Each lesser dungeon is the same place every visit, with its guardian asleep on a shard at the bottom; take the shard (a point of attack and one of defence) and fight your way back up past its risen dead. Home again, the map gives you a password, and CONTINUE on the title takes it back. Four shards open the Deep: nine floors, new every time, the dragon, the Phosphor, and the wraiths on the climb. The balance comes from simulating whole campaigns. `MANUAL.md` is the player's manual.
+**Status, 2026-12-28: prototype 11, a report for every hero.** New in this build: at the tombstone or the win, push right and the cartridge draws a QR code. Point a phone at it, and [your hero's gravestone opens](https://reports.retroverse.studio/phosphor-deep/samples.html), with the floor they fell on. The rules are the same as in prototype 10, which brought the colours. A new adventure opens on a map of the land, drawn in dots: three regions, two dungeons in each, and the Phosphor Deep. Each lesser dungeon is the same place every visit, with its guardian asleep on a shard at the bottom; take the shard (a point of attack and one of defence) and fight your way back up past its risen dead. Home again, the map gives you a password, and CONTINUE on the title takes it back. Four shards open the Deep: nine floors, new every time, the dragon, the Phosphor, and the wraiths on the climb. The balance comes from simulating whole campaigns. `MANUAL.md` is the player's manual.
 
 ## Build and play
 
@@ -15,13 +15,14 @@ Needs dasm, Python 3 with Pillow, and Stella.
 ```
 make            build/phosphor-deep.bin, 32K, cartridge type 3E
 make run        play it in Stella
-make test       the level, monster, options and colour tests
+make test       the level, monster, options, colour and report tests
 ```
 
 | Control | What it does |
 | --- | --- |
 | Stick | On the map, choose a dungeon. In a dungeon, move one square, diagonals too. Held, it repeats. Into a monster: attack it |
 | Fire | On the map, go into the dungeon chosen. In a dungeon: down the stairs on `>`; up the stairs on `<` once you have its prize; anywhere else, wait a turn. After death or the win, a new adventure |
+| Right, after death or the win | The report's code. On the map, fire on a conquered dungeon shows its password, and fire again the code |
 | RESET | A new game |
 | SELECT | Back to the title |
 | Colour switch at B/W | Pause |
@@ -46,6 +47,9 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `src/rooms/rand.inc` | The random numbers, one routine shared by the two slices that draw them |
 | `src/rooms/world.inc`, `src/rooms/screens.inc` | The world map's chart and passwords; the map's and the CONTINUE screen's lines |
 | `tools/mkmap.py`, `tools/password.py` | The chart, drawn a dot at a time; passwords, the model the cartridge follows |
+| `src/rooms/code.inc`, `src/rooms/pack.inc` | The report's code: the page that draws it, and what goes into it |
+| `tools/report.py`, `tools/qr.py`, `tools/send.py` | What the link of a report holds, for its [report page](https://reports.retroverse.studio/phosphor-deep/samples.html), and the edition of the rules; the QR code, the model the cartridge follows |
+| `tools/campaign.py` | Plays whole adventures by the rules, for the reports and their test |
 | `src/rooms/text.inc` | The text slice: each line of the screen put together, and the messages, status line, tombstone and win screen |
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
 | `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |
@@ -57,6 +61,7 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `tests/monsters.py` | Plays hundreds of turns beside the rules model, comparing after every one; death and the tombstone; the whole ending (down to the treasure, up through every kept level, the win screen); gear; the slowest screen line; both difficulty settings |
 | `tests/options.py` | The options page, and what each setting does in the game, pause included |
 | `tests/colours.py` | The colour of every row of each kind of screen, read off the television chip, and no frame running long when the colours change |
+| `tests/reports.py` | Plays whole adventures on the cartridge beside the model and compares each code square for square; the ways into the code's page and out again; how long each piece of the work takes |
 | `tools/shots.py` | Makes the landing page's screenshots (`docs/img/`) by playing the cartridge headless |
 | `index.html`, `play/`, `downloads/` | The landing page, the web player (Stellerator, from 6502.ts) and the released ROMs. Prototype 9 is the last in one colour |
 | `m0/` | The first display experiment: 12 columns, no flicker, 8K + SuperChip |

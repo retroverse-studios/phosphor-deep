@@ -217,6 +217,8 @@ MAP_STATUS = "HPab/cd $efgh )j [k  *m"
 # q-x: the password's eight letters (PWBUF, tools/password.py)
 PASSWORD = {ch: 16 + i for i, ch in enumerate("qrstuvwx")}
 MAP_PASS = "PASSWORD: qrst uvwx"
+MAP_CODE = "FIRE AGAIN FOR A REPORT"  # above it, in the region's place
+HINT = "PUSH RIGHT FOR A REPORT"      # the tombstone's first line, and the win screen's
 # The CONTINUE screen, by line: the message on line 0 (MSG), the password on
 # line 5, a ^ under the letter being changed on line 6, the keys under it.
 PASS_SCREEN = {5: "  PASSWORD: qrst uvwx", 9: "UP OR DOWN: THE LETTER", 10: "LEFT OR RIGHT: THE NEXT",
@@ -228,7 +230,7 @@ PASS_ASK, PASS_NO = "WHAT IS THE PASSWORD?", "THAT IS NO PASSWORD."
 NAME = 15                # n: the monster's name
 # The death screen, over the level's 11 lines.
 TOMB = [
-    "",
+    HINT,
     "         ________",
     "        |        |",
     "        |  REST  |",
@@ -242,7 +244,7 @@ TOMB = [
 ]
 # The win screen, the same way.
 WIN = [
-    "",
+    HINT,
     "          .  |  .",
     "           .---.",
     "       -- (  *  ) --",
@@ -347,6 +349,7 @@ def write_screens(out):
     for i, t in enumerate(REGIONS):
         lines.append(f"Reg{i}    .byte " + template(t))
     lines.append("MapPassT .byte " + template(MAP_PASS))
+    lines.append("MapCodeT .byte " + template(MAP_CODE))
     lines.append("; the CONTINUE screen's lines (0: none here)")
     lines.append("PassLo  .byte " + ",".join(f"<Pass{i}" if i in PASS_SCREEN else "0" for i in range(13)))
     lines.append("PassHi  .byte " + ",".join(f">Pass{i}" if i in PASS_SCREEN else "0" for i in range(13)))
@@ -373,6 +376,9 @@ def write_turn(out):
         lines.append(f"{name.ljust(8)}.byte " + ",".join(str(m[i]) for m in MONSTERS))
     assert len(MON_GAIN) == len(MONSTERS) and max(MON_GAIN) < 10
     lines.append("MonGain .byte " + ",".join(map(str, MON_GAIN)))
+    import report
+    lines.append("; where the report counts each one killed (tools/report.py); 0: a guardian")
+    lines.append("KillAt  .byte " + ",".join(str(12 + report.KINDS.index(i)) if i in report.KINDS else "0" for i in range(len(MONSTERS))))
     lines.append("; the dungeons: their prize (BCD hundreds of gold)")
     lines.append("DunPrize .byte " + ",".join(f"${d[9]:02X}" for d in DUNGEONS))
     Path(out).write_text("\n".join(lines) + "\n")

@@ -134,6 +134,7 @@ section p + p{margin-top:.8rem}
       <a href="#play">Play</a>
       <a href="#world">World</a>
       <a href="#screens">Screens</a>
+      <a href="#report">Report</a>
       <a href="#symbols">Symbols</a>
       <a href="#options">Options</a>
       <a href="#fits">How it fits</a>
@@ -166,12 +167,12 @@ section p + p{margin-top:.8rem}
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-10.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/phosphor-deep-prototype-11.bin" download>&#9660; Download the ROM</a>
         <a class="btn btn-ghost" href="https://github.com/retroverse-studios/phosphor-deep/blob/main/MANUAL.md">&#9776; The manual</a>
         <!-- third-voice:cta --><a class="btn btn-ghost" href="#song">Listen to the song</a><!-- /third-voice:cta -->
       </div>
       <p class="facts">
-        <span>Prototype 10</span>
+        <span>Prototype 11</span>
         <span>32K cartridge, type 3E</span>
         <span>NTSC</span>
         <span>1 player</span>
@@ -281,7 +282,7 @@ section p + p{margin-top:.8rem}
         <p>Every floor you climb back into is awake, and the dead rise in its empty rooms. In the vale the dead are only ghosts.</p>
       </div>
       <div class="game">
-        <img src="docs/img/password.png" width="640" height="424" alt="The world map again, a small flag over the Old Barrow's mark. Under it: THE OLD BARROW, PASSWORD: 6YXL GS9Y, and HP15/15 $0110 )5 [3 *1" loading="lazy">
+        <img src="docs/img/password.png" width="640" height="424" alt="The world map again, a small flag over the Old Barrow's mark. Under it: in yellow FIRE AGAIN FOR A REPORT, then THE OLD BARROW, PASSWORD: 6YXL GS9Y, and HP15/15 $0110 )5 [3 *1" loading="lazy">
         <p class="num">HOME</p>
         <h3>PASSWORD: 6YXL GS9Y</h3>
         <p>The road home heals you, the dungeon gets its flag, and the map gives you a password. Write it down.</p>
@@ -317,13 +318,13 @@ section p + p{margin-top:.8rem}
         <p>The Deep's dead are wraiths, and they hit very hard. Every shard beyond the four that opened the Deep holds a few of them back.</p>
       </div>
       <div class="game">
-        <img src="docs/img/win.png" width="640" height="424" alt="A sun drawn in characters over the words OUT OF THE DEEP AND INTO THE DAYLIGHT, WITH THE PHOSPHOR AND $1640 IN GOLD. YOU ESCAPE! PRESS FIRE. in yellow at the top, HP34/40 DL 1 at the bottom" loading="lazy">
+        <img src="docs/img/win.png" width="640" height="424" alt="A sun drawn in characters over the words OUT OF THE DEEP AND INTO THE DAYLIGHT, WITH THE PHOSPHOR AND $1640 IN GOLD. YOU ESCAPE! PRESS FIRE. and PUSH RIGHT FOR A REPORT in yellow at the top, HP34/40 DL 1 at the bottom" loading="lazy">
         <p class="num">THE DAYLIGHT</p>
         <h3>YOU ESCAPE!</h3>
         <p>Up through every floor, each as you left it, and out of the first with the Phosphor.</p>
       </div>
       <div class="game red">
-        <img src="docs/img/tomb.png" width="640" height="424" alt="A tombstone drawn in red characters: REST IN PEACE, $0000, DLVL 1, and under it KILLED BY THE ORC in white. YOU DIE. PRESS FIRE. in yellow at the top, HP00/12 in red at the bottom" loading="lazy">
+        <img src="docs/img/tomb.png" width="640" height="424" alt="A tombstone drawn in red characters: REST IN PEACE, $0000, DLVL 1, and under it KILLED BY THE ORC in white. YOU DIE. PRESS FIRE. and PUSH RIGHT FOR A REPORT in yellow at the top, HP00/12 in red at the bottom" loading="lazy">
         <p class="num">HP 0</p>
         <h3>REST IN PEACE</h3>
         <p>A new hero who went straight to the Black Keep. One life, as in Rogue: the stone says how deep you got, how rich you died, and who did it.</p>
@@ -336,6 +337,21 @@ section p + p{margin-top:.8rem}
       </div>
     </div>
     <p class="player-note" style="margin-top:1.2rem">Every screen above came out of the cartridge, played by a script in a cycle-exact model of the console. Each is a single frame: the cartridge draws the whole screen every time.</p>
+  </div>
+</section>
+
+<section id="report">
+  <div class="container">
+    <h2>A STONE FOR YOUR HERO</h2>
+    <div class="two-grid">
+      <img class="keyart" src="docs/img/code.png" width="640" height="424" alt="The real screen: a black QR code on white, and under it POINT YOUR PHONE AT THIS in white and FIRE: BACK in yellow" loading="lazy">
+      <div>
+        <p>When your hero dies, push the joystick right, and the game draws a square code. Point your phone's camera at it and a gravestone opens: who killed you, the floor you fell on as far as you had seen it, and the password to go back with. A button shows the rest of the floor. Sometimes the potion was in the next room.</p>
+        <p style="margin-top:1rem">A hero who comes home with the Phosphor has a page too, with the nine floors nobody else will ever walk. Name them, print them, keep them. They are saved in your own browser and nowhere else.</p>
+        <p style="margin-top:1rem">The code on this screen works. It is the hero who went straight to the Black Keep.</p>
+        <p style="margin-top:1rem"><a class="btn btn-ghost" href="https://reports.retroverse.studio/phosphor-deep/samples.html">See some heroes</a></p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -400,6 +416,7 @@ section p + p{margin-top:.8rem}
       <div class="f"><b>Climb out</b><span>With the shard, every <code>&lt;</code> leads up. Each floor is as you left it, but awake, and the dead rise in its empty rooms. Out of the first floor and you are home on the map.</span></div>
       <div class="f"><b>Passwords</b><span>Each time you bring a shard home, the map shows a password of eight letters. It keeps your conquests, your hit points, attack, defence and gold. CONTINUE on the title takes it back.</span></div>
       <div class="f"><b>Die</b><span>At 0 hit points the adventure is over. A tombstone, then the button starts a new one. Your last password starts you again outside the dungeon that killed you.</span></div>
+      <div class="f"><b>Get a report</b><span>At the tombstone, or home with the Phosphor, push the joystick right for a code your phone can read. On the map, fire on a conquered dungeon, and fire again.</span></div>
       <div class="f"><b>Read the screen</b><span>The top line is the message: white for what happened, yellow for what you can do. The bottom line, which turns red when you are near death, is your hit points, your gold, your attack <code>)</code> and defence <code>[</code>, and the floor you are on. Everything between is the map.</span></div>
       <div class="f"><b>The console</b><span>RESET starts a new adventure. SELECT goes back to the title. The colour switch at B/W pauses the game, and back at colour it goes on. The left difficulty switch at A makes every monster hit one point harder; the right one at A makes you heal half as fast. Both are in OPTIONS too.</span></div>
     </div>
@@ -430,7 +447,7 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>HOW IT FITS</h2>
     <div class="feat">
-      <div class="f"><b>No processor in the cartridge</b><span>32K of program in 2K slices and 11K of memory in 1K banks, one for the picture, one for each floor of a dungeon and one for the colours, so every floor stays as you left it, in the 3E cartridge format from the 1980s. A whole world, with room to spare. No ARM chip, no help. The console's own 6507 at 1.19 MHz does all of it.</span></div>
+      <div class="f"><b>No processor in the cartridge</b><span>32K of program in 2K slices and 12K of memory in 1K banks, one for the picture, one for each floor of a dungeon, one for the colours and one for what your hero has done, so every floor stays as you left it, in the 3E cartridge format from the 1980s. A whole world, with room to spare. No ARM chip, no help. The console's own 6507 at 1.19 MHz does all of it.</span></div>
       <div class="f"><b>A picture of 96 by 80</b><span>The console can draw 48 sharp dots across a scanline, and the screen needs 96. So every row of dots is two scanlines: the top one draws every other strip of 8 dots, and the bottom one, with the sprites moved 8 dots right and back again, draws the rest. The whole screen, every frame, with no flicker, and a terminal's scanlines for free. The old way, half the screen a frame, is still there in OPTIONS.</span></div>
       <div class="f"><b>A colour for every row</b><span>All the letters on a line are drawn with the same two sprites, so a line of the television has one colour. The cartridge keeps a list of 80 colours, one for each row of dots, and sets each one just before its row is drawn. That is how the map, the message and your own line can each have their own.</span></div>
       <div class="f"><b>Only what changed</b><span>The screen is 26 half lines of 12 characters. A step marks the half lines it touches, and the cartridge redraws those in the spare time of the next few frames, so walking never slows the picture.</span></div>
@@ -442,7 +459,7 @@ section p + p{margin-top:.8rem}
 <section id="next">
   <div class="container">
     <h2>STILL TO COME</h2>
-    <p>Prototype 10 is the whole world, in colour: six dungeons, the Deep, passwords and a manual. What is left is polish, and playing it a lot.</p>
+    <p>Prototype 11 is the whole world, in colour: six dungeons, the Deep, passwords, a manual, and a report for every hero. What is left is polish, and playing it a lot.</p>
     <div class="feat todo" style="margin-top:1.3rem">
       <div class="f"><b>Playing it</b><span>The numbers were tuned by a simulated hero that plays carelessly. People will find what it missed.</span></div>
       <div class="f"><b>Sound</b><span>A few more noises: a guardian waking, the dead rising, the road home.</span></div>
@@ -505,7 +522,7 @@ Nothing moves until you do</p></details>
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/phosphor-deep-prototype-10.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 10, the world in colour: a map of three regions, six dungeons that are the same place every time, the Phosphor Deep that never is, passwords, and the climb back out of every one with the dead rising. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="downloads/phosphor-deep-prototype-11.bin" download><b>&#9660; Phosphor Deep, the ROM</b><span>Prototype 11, a report for every hero: a map of three regions, six dungeons that are the same place every time, the Phosphor Deep that never is, passwords, and the climb back out of every one with the dead rising. 32K, cartridge type 3E, NTSC. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep/blob/main/MANUAL.md"><b>&#9776; The manual</b><span>The story of the Phosphor, the world map, every control, the dungeons and their guardians, passwords, hints, and a page to write your passwords on.</span></a>
       <a href="downloads/phosphor-deep-prototype-1.bin" download><b>&#9660; Prototype 1</b><span>The same game as it was first, drawing half the screen a frame at 30 Hz. Turn on Stella's phosphor mode for it.</span></a>
       <a href="https://github.com/retroverse-studios/phosphor-deep/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the Python tools that make the level and the font, and the tests. MIT licence.</span></a>
