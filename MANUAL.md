@@ -270,9 +270,13 @@ A password holds the hero, but not the adventure. After CONTINUE, a report count
 
 To see one without playing, open <https://reports.retroverse.studio/phosphor-deep/samples.html>. A program played those heroes.
 
+The same heroes are in a book, *Eight Heroes*: <https://phosphor-deep.retroverse.studio/heroes.html>. It shows where each of them was won or lost, and what would have saved them. It has maps of the six dungeons at the back, so leave those pages if you would rather find your own way.
+
 ## 18. Hints
 
 - Rest before you go down. A floor's first room can hold anything.
+- Let a monster come to you. One that steps up beside you cannot hit you in the same turn, so the first blow is yours. Press the button to wait for it.
+- If it stops on the slant by a doorway, where neither of you can hit, step back into the corridor and wait. It has to come straight on.
 - Fight in doorways. Nothing can reach you on the slant there, so two monsters at most can hit you, one from each side.
 - A monster that has not seen you is asleep. You do not have to wake everything on a floor.
 - Take the shards in the order the road goes. Each one makes you stronger, and the vale's two make you strong enough for the hills.

@@ -8,6 +8,7 @@ alone. How long it rests, and how much of a floor it sees, are its own: see
 Style. Every hero writes down what the cartridge does for its report
 (tools/report.py, Log). The report page's simulated heroes come from here.
 """
+import functools
 import random
 import sys
 from collections import deque
@@ -85,15 +86,46 @@ class Hero(rules.Game):
 
 class Style:
     """rest: rest below this share of the most HP. home: the same, on the way back up. curious: the chance of
-    looking into every room of a floor."""
-    def __init__(self, rnd, rest=.6, curious=.5, hard=False, slow=False, home=None):
+    looking into every room of a floor. door: with two or more awake in sight, fight from a doorway or a corridor
+    if there is one to step back to. shun: rooms, as (floor, room), never to go into while there is another way. sure: see dread. patient: stand still
+    and let a monster come, for the first blow. watch: called before each thing the hero does, for the study of them."""
+    watch = None
+
+    def __init__(self, rnd, rest=.6, curious=.5, hard=False, slow=False, home=None, door=False, shun=(), sure=None, patient=False):
+        self.sure, self.patient = sure, patient
+        self.door, self.shun = door, set(shun)
         self.rnd, self.rest, self.curious, self.hard, self.slow = rnd, rest, curious, hard, slow
         self.home = rest if home is None else home
 
 
-def dread(g):
+@functools.lru_cache(None)
+def duel(hp, it, atk, dfn, kind, hard=0):
+    """One fight to the end, the hero striking first: (the chance to win it, the hit points left if they do, on average).
+    it: the monster's hit points."""
+    _, _, _, its, guard = mkdata.MONSTERS[kind]
+    won = left = 0
+    for r in range(3):
+        rest = it - max(1, atk - guard + r)
+        if rest <= 0:
+            won += 1 / 3; left += hp / 3
+            continue
+        for q in range(3):
+            me = hp - max(1, its + hard - dfn + q)
+            if me > 0:
+                w, h = duel(me, rest, atk, dfn, kind, hard)
+                won += w / 9; left += w * h / 9
+    return won, left / won if won else 0
+
+
+def dread(g, st):
     """The rooms with something asleep in them that would likely kill the hero. The six lesser dungeons never
-    change, so a player who has died there knows them. (In the Deep it is a guess, and a program's luck.)"""
+    change, so a player who has died there knows them. (In the Deep it is a guess, and a program's luck.) With
+    st.sure, those it is not that sure to beat when it is well, by the real odds, and in the Deep, where nobody
+    can know what sleeps behind a door, none."""
+    if st.sure is not None:
+        if g.lev.dungeon == DEEP:
+            return set()
+        return {g.room(m[0], m[1]) for m in g.mons if m and not m[4] & rules.AWAKE and m[2] not in GUARDS and duel(g.hpmax, m[3], g.atk, g.dfn, m[2], int(g.hard))[0] < st.sure}
     out = set()
     for m in g.mons:
         if m and not m[4] & rules.AWAKE and m[2] not in GUARDS:
@@ -135,22 +167,64 @@ def rest(g):
     g.wait()
 
 
+def backed(g, near):
+    """With several awake in sight: step back to a doorway or a corridor if it is close and the way is clear. True if it did."""
+    narrow = lambda x, y: g.tile(x, y) in (gen.T_DOOR, gen.T_CORR)                      # noqa: E731
+    if narrow(g.px, g.py):
+        return False
+    s = path(g, lambda x, y: narrow(x, y) and max(abs(x - g.px), abs(y - g.py)) <= 3)
+    if s is None or g.monster_at(g.px + s[0], g.py + s[1]) is not None:
+        return False
+    g.step(*s)
+    return True
+
+
+def slanted(g, m):
+    """Is m on the slant across a doorway, where neither can strike?"""
+    return m[0] != g.px and m[1] != g.py and gen.T_DOOR in (g.tile(m[0], m[1]), g.tile(g.px, g.py))
+
+
+def back(g, m):
+    """One step away from m, and a turn to let it come straight on, in sight or not. True if there was somewhere to go."""
+    for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+        x, y = g.px + dx, g.py + dy
+        if max(abs(m[0] - x), abs(m[1] - y)) == 2 and g.monster_at(x, y) is None and g.step(dx, dy):
+            if max(abs(m[0] - g.px), abs(m[1] - g.py)) > 1:
+                rest(g)
+            return True
+    return False
+
+
 def floor(g, st):
     """Play one floor until it is left ('down', 'up', 'out') or the hero is dead (None)."""
     want = st.rnd.random() < st.curious     # look into every room before going down?
+    shun = {n for depth, n in st.shun if depth == g.lev.depth}
     bold = False                            # no way round: through the room it dreads
+    stood, far = 0, 99                      # turns stood still for a monster that comes no closer, and how far off it was
     for _ in range(4000):
         if g.dead:
             return None
+        if st.watch:
+            st.watch(g)
         near = [m for m in g.mons if m and m[4] & rules.SHOWN and m[4] & rules.AWAKE]
         if near:
+            if st.door and len(near) > 1 and backed(g, near):
+                continue
             m = min(near, key=lambda m: max(abs(m[0] - g.px), abs(m[1] - g.py)))
+            off = max(abs(m[0] - g.px), abs(m[1] - g.py))
+            stood, far = stood + 1 if off >= far else 0, off
+            if st.patient and off > 1 and stood < 4:      # one that steps up beside the hero cannot strike in the same turn
+                rest(g)
+                continue
+            if st.patient and off == 1 and slanted(g, m) and back(g, m):
+                continue
             s = path(g, lambda x, y: (x, y) == (m[0], m[1]))
             if s:
                 g.step(*s)
             else:
                 rest(g)
             continue
+        stood, far = 0, 99
         guard = next((m for m in g.mons if m and m[2] in GUARDS), None)
         met = guard and g.room(guard[0], guard[1]) in g.lit
         if g.hp < g.hpmax * (st.home if g.got else .95 if met else st.rest) and not any(m and m[4] & rules.AWAKE and g.visible(m[0], m[1]) for m in g.mons):
@@ -165,13 +239,13 @@ def floor(g, st):
             if (g.px, g.py) == g.lev.start:
                 return g.fire()
             goal = lambda x, y: (x, y) == g.lev.start                                   # noqa: E731
-        elif (want or g.room(*g.lev.stairs) not in g.lit) and set(range(6)) - g.lit - (set() if g.room(*g.lev.stairs) not in g.lit else dread(g)) and not (bold and g.room(*g.lev.stairs) in g.lit):
-            goal = lambda x, y: g.room(x, y) != 7 and g.room(x, y) not in g.lit         # noqa: E731
+        elif (want or g.room(*g.lev.stairs) not in g.lit) and set(range(6)) - g.lit - (set() if g.room(*g.lev.stairs) not in g.lit else dread(g, st)) - shun and not (bold and g.room(*g.lev.stairs) in g.lit):
+            goal = lambda x, y: g.room(x, y) != 7 and g.room(x, y) not in g.lit | shun  # noqa: E731
         else:
             if (g.px, g.py) == g.lev.stairs and g.tile(g.px, g.py) == gen.T_STAIRS:
                 return g.fire()
             goal = lambda x, y: (x, y) == g.lev.stairs                                  # noqa: E731
-        s = path(g, goal, () if bold else dread(g))
+        s = path(g, goal, () if bold else dread(g, st) | shun)
         if s:
             g.step(*s)
         elif not bold:
@@ -181,22 +255,31 @@ def floor(g, st):
     raise RuntimeError("the program is lost")
 
 
+def make(d, depth, st):
+    """A floor of dungeon d nobody has been on."""
+    seed = st.rnd.randrange(1, 65536) if d == DEEP else mkdata.floor_seed(d, depth)
+    lev = gen.Level(seed, depth, d)
+    lev.seed = seed
+    lev.rng = gen.Rng(st.rnd.randrange(1, 65536))           # the fights are stirred by the frame it is made on
+    return lev
+
+
 def dungeon(d, was, log, st):
     """Go into dungeon d as the hero `was` (None: a new one). Returns (state, hero, its floors)."""
-    def make(depth):
-        seed = st.rnd.randrange(1, 65536) if d == DEEP else mkdata.floor_seed(d, depth)
-        lev = gen.Level(seed, depth, d)
-        lev.seed = seed
-        lev.rng = gen.Rng(st.rnd.randrange(1, 65536))       # the fights are stirred by the frame it is made on
-        return lev
-    g = Hero(make(1), hard=st.hard)
+    g = Hero(make(d, 1, st), hard=st.hard)
     g.log, g.slow = log, st.slow
     if was:
         for k in ("hp", "hpmax", "turns", "atk", "dfn", "gold", "world"):
             setattr(g, k, getattr(was, k))
     log.enter(g.hp)
-    floors = [g]
+    return onward(g, [g], log, st)
+
+
+def onward(g, floors, log, st):
+    """Play on from where g is, on the last floor it came to of `floors`, until the dungeon is done with it."""
+    d = g.lev.dungeon
     while True:
+        st.floors = floors
         went = floor(g, st)
         if went is None:
             return report.DEAD, g, floors
@@ -205,7 +288,7 @@ def dungeon(d, was, log, st):
         depth = g.lev.depth + (1 if went == "down" else -1)
         new = depth > len(floors)
         if new:
-            floors.append(Hero(make(depth)))
+            floors.append(Hero(make(d, depth, st)))
         g = floors[depth - 1].carry(g, new)
     if d == DEEP:
         return report.WON, g, floors

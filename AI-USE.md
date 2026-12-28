@@ -45,6 +45,7 @@ The roguelike is Rogue's, by Michael Toy, Glenn Wichman and Ken Arnold (1980). T
 - `tests/reports.py` plays whole adventures on the cartridge beside the rules model, and compares each report's code with the one `tools/report.py` makes, square for square. The page that opens has [checks of its own](https://github.com/retroverse-studios/reports).
 - Some checks read the screen back from screenshots taken in an emulator built on 6502.ts. That emulator is not in this repo.
 - The balance of the fights comes from simulated campaigns played by a bot in the rules model.
+- The book *Eight Heroes* was written by a generative AI model from the same bot's adventures. Its numbers are filled in from the study's own files when the book is made, and `tests/reports.py` plays heroes with the habits it recommends on the cartridge too.
 - The model of the console the tests run in is part of the kit, so it too was made with generative AI models.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/phosphor-deep/issues) or send a pull request.

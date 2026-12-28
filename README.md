@@ -49,7 +49,8 @@ The picture does not flicker, unless you choose it. Each row of dots is two scan
 | `tools/mkmap.py`, `tools/password.py` | The chart, drawn a dot at a time; passwords, the model the cartridge follows |
 | `src/rooms/code.inc`, `src/rooms/pack.inc` | The report's code: the page that draws it, and what goes into it |
 | `tools/report.py`, `tools/qr.py`, `tools/send.py` | What the link of a report holds, for its [report page](https://reports.retroverse.studio/phosphor-deep/samples.html), and the edition of the rules; the QR code, the model the cartridge follows |
-| `tools/campaign.py` | Plays whole adventures by the rules, for the reports and their test |
+| `tools/campaign.py` | Plays whole adventures by the rules, for the reports, their test and the book |
+| `heroes.html`, `heroes.css`, `print/` | [*Eight Heroes*](https://phosphor-deep.retroverse.studio/heroes.html), a book of simulated adventures to learn from. Made by `tools/study.py` and `tools/eight.py` in the [reports](https://github.com/retroverse-studios/reports) repo; do not edit it here |
 | `src/rooms/text.inc` | The text slice: each line of the screen put together, and the messages, status line, tombstone and win screen |
 | `tools/gen.py` | The generator in Python: the model the cartridge's follows draw for draw. `python3 tools/gen.py SEED [DEPTH]` prints a level |
 | `tools/rules.py` | The rules in Python: moves, fights, picking things up, the monsters' turn. The cartridge follows it draw for draw |

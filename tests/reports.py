@@ -212,6 +212,8 @@ PARTS = {
     "the crypt": (2, [4], dict(rest=.7, hard=True), (0b001111, 26, 7, 5, 690)),
     "the Deep": (5, [6], dict(rest=.95, slow=True), (0b111111, 60, 9, 9, 1240)),
     "lost in the Deep": (6, [6], dict(rest=.7), (0b001111, 34, 8, 6, 690)),
+    "lets them come": (7, [0, 1], dict(rest=.95, patient=True, sure=.95), None),
+    "steps back": (8, [3], dict(rest=.95, patient=True, sure=.95), (0b000111, 22, 7, 5, 520)),
     "home": (4, [6], dict(rest=.6), (0b111111, 99, 9, 9, 3950)),
 }
 
