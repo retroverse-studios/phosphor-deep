@@ -198,8 +198,12 @@ MapSite ldx SITE
 
 ; Paint: the screen's list of colours (tools/mkrows.py), once a frame. The
 ; kit is asked for it only when it changes: it takes 20 ticks of a frame.
+; Not while a level is made: the old screen is still up, in its own colours.
         SUBROUTINE
-Paint   lda OPT_PHOS
+Paint   lda RST
+        bne .go
+        rts
+.go     lda OPT_PHOS
         beq .rst
         clc                     ; one colour for everything
         adc #ROWS_ONE-1

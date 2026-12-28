@@ -122,6 +122,27 @@ def screens():
         check(lab, r, f"the Deep, floor {floor}", *level(c))
     poke(lab, "DEPTH", 1)
 
+    # Down the stairs: the old screen keeps its colours until the new floor is
+    # made (RST 1), and the new one has its own within three frames of that.
+    lab.press(reset=True); lab.frames(10)
+    enter(lab, 1); made(lab); lab.frames(20)
+    poke(lab, "DUNGEON", DEEP); poke(lab, "DEPTH", 3); poke(lab, "MSG", MSG["STAIRS"]); lab.frames(4)
+    old, new = (colours(bands(*level(c, m))) for c, m in ((0xC8, DOES), (0x2A, SAYS)))
+    ram = lab.m.e3ram[3]
+    ram[:32 * 12] = lab.m.e3ram[1][:32 * 12]             # the floor the hero stands on, as floor 3
+    poke(lab, "PX", ram[32 * mkdata.REC_ROW + mkdata.REC_DOWN]); poke(lab, "PY", ram[32 * mkdata.REC_ROW + mkdata.REC_DOWN + 1])
+    lab.frame(fire=True)
+    making, early = 0, 0
+    while lab.z("RST") == 0 and making < 60:
+        making += 1
+        early += shown(lab)[0] != old and lab.z("RST") == 0
+    lab.frames(2)
+    r.append((lab.z("DEPTH") == 4 and making > 3 and not early and shown(lab)[0] == new,
+              f"down the stairs: {making} frames making floor {lab.z('DEPTH')} in the old floor's colours, then its own"
+              + (f"; NOT: {early} early" if early else "")))
+    lab.press(reset=True); lab.frames(10)
+    enter(lab, 0); made(lab)
+
     wrong = []
     for name, text in mkdata.MESSAGES:                   # each message
         poke(lab, "MSG", MSG[name]); lab.frames(3)

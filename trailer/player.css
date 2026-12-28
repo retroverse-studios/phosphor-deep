@@ -41,3 +41,4 @@ a.rv-go:focus-visible { outline: 3px solid #f4c462; outline-offset: 10px; border
 .rv-bar :focus-visible { outline: 3px solid #f4c462; outline-offset: 2px; }
 .rv-made { margin: 0; padding: 0 16px 14px; font-size: 13px; color: #a3a2ac; }
 @media (prefers-reduced-motion: reduce) { a.rv-card, .rv-play { transition: none; } a.rv-card:hover, a.rv-card:hover .rv-play, a.rv-go:hover .rv-play { transform: none; } }
+.rv-time { opacity: .7; font-weight: 500; margin-left: .25em; }
