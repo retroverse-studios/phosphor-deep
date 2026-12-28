@@ -238,7 +238,7 @@ def truth(state, g, log, floors):
                 hard=bool(g.hard), slow=bool(g.slow), began=log.began, got=bool(g.got), guard=log.guard,
                 at=[g.px, g.py], killer=g.name if state == report.DEAD else None,
                 killerAt=[g.px + report.SIDES[g.side][0], g.py + report.SIDES[g.side][1]] if state == report.DEAD else None,
-                lit=sorted(g.lit), seen=sorted(g.seen & set(report.corridors(g.lev))), kills=[log.kills[k] for k in report.KINDS],
+                lit=[sorted(f.lit) for f in floors], seen=[sorted(f.seen & set(report.corridors(f.lev))) for f in floors], kills=[log.kills[k] for k in report.KINDS],
                 potions=log.potions, turns=log.turns, low=log.low, word=password.make(*log.password) if log.password else None,
                 done=[list(x) for x in log.done], floors=[f.lev.text() for f in floors],
                 left=sorted(mkdata.TERRAIN[t & 15][0] for row in g.tiles for t in row if gen.T_GOLD <= t & 15 <= gen.T_ARMOUR))

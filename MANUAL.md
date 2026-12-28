@@ -255,10 +255,12 @@ At the tombstone, or when you are home with the Phosphor, push the stick right. 
 
 - a gravestone with who killed you and where, or the way out into the daylight;
 - the floor you fell on, as far as you had seen it. A button shows the rest: the potion in the next room, and what was asleep there;
+- every floor of that dungeon, as you had seen it on the way, with how many of its rooms you went into;
 - the password you last had, to go back with;
 - the road you took, how long each dungeon was, and how close it came;
 - what you killed;
-- if you died in the Phosphor Deep or came home from it, its floors. They are new every time, so nobody else will walk yours.
+
+The floors of the Phosphor Deep are new every time, so nobody else will ever walk yours.
 
 You can name the hero, print the page, and save it. Saved heroes stay in your own browser. The code holds the game and nothing about you.
 

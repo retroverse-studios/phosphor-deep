@@ -59,7 +59,7 @@ CodeWork
         jmp .units
 .pack   jmp HopTo               ; to the next slice
 ; The timer ticks a piece of each kind needs: tests/reports.py measures them.
-CdNeed  .byte 29, 16, 0, 0, 0, 0, 0, 0, 19, 0, 17
+CdNeed  .byte 29, 16, 0, 0, 0, 0, 0, 0, 0, 20, 0, 17
 
 ; ---------------------------------------------------------------- the controls
         SUBROUTINE

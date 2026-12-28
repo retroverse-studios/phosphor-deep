@@ -174,6 +174,25 @@ RamWr   stx $3E
         stx $3F
         rts
 
+; FindTile: from column Y of the row at (wp) in RAM bank X, the next corridor or thing to
+; pick up. A = the tile and Y its column, or Y = LEVEL_W if there is none. X is lost.
+        SUBROUTINE
+FindTile stx $3E
+.n      cpy #LEVEL_W
+        beq .end
+        lda (wp),y
+        and #$0F
+        cmp #T_CORR
+        beq .hit
+        cmp #T_GOLD
+        bcs .hit
+        iny
+        bne .n
+.hit    lda (wp),y
+.end    ldx curslice
+        stx $3F
+        rts
+
 MapRowLo .byte <($F000+0*32),<($F000+1*32),<($F000+2*32),<($F000+3*32)
          .byte <($F000+4*32),<($F000+5*32),<($F000+6*32),<($F000+7*32)
          .byte <($F000+8*32),<($F000+9*32),<($F000+10*32),<($F000+11*32)

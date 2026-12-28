@@ -30,7 +30,7 @@ import send                                                                     
 from make_font import G                                                                  # noqa: E402
 
 STICK = {(1, 0): "R", (-1, 0): "L", (0, 1): "D", (0, -1): "U", (1, 1): "RD", (-1, 1): "LD", (1, -1): "RU", (-1, -1): "LU"}
-QS_DONE, ROOM_DEEP, ROOM_CODE = 9, 1, 4
+QS_DONE, ROOM_DEEP, ROOM_CODE = 10, 1, 4
 
 
 class Wrong(Exception):
@@ -38,9 +38,9 @@ class Wrong(Exception):
 
 
 # each piece of work, and the byte of the ROM, or the constant, with the ticks it is given
-PIECES = {("CdWords", 11): ("CdNeed", 0), ("CdCopy", 11): ("CdNeed", 1), ("CdWalk", 11): ("CdNeed", 8), ("CdLeave", 11): ("CdNeed", 10),
-          ("PkTop", 12): ("PkNeed", 0), ("PkScan", 12): ("PkNeed", 1), ("PkLit", 12): ("PkNeed", 2), ("PkSeeds", 12): ("PkNeed", 3),
-          ("PkText", 12): ("PkNeed", 4), ("PkFix", 12): ("PkNeed", 5), ("MakePass", 8): "PASS_TICKS", ("PlanRoom", 5): ("GenTicks", 0),
+PIECES = {("CdWords", 11): ("CdNeed", 0), ("CdCopy", 11): ("CdNeed", 1), ("CdWalk", 11): ("CdNeed", 9), ("CdLeave", 11): ("CdNeed", 11),
+          ("PkTop", 12): ("PkNeed", 0), ("PkSeeds", 12): ("PkNeed", 1), ("PkLit", 12): ("PkNeed", 2), ("PkScan", 12): ("PkNeed", 3), ("PkLast", 12): ("PkNeed", 4),
+          ("PkText", 12): ("PkNeed", 5), ("PkFix", 12): ("PkNeed", 6), ("MakePass", 8): "PASS_TICKS", ("PlanRoom", 5): ("GenTicks", 0),
           ("TurnUnit", 7): "TURN_TICKS"}
 
 
@@ -300,7 +300,7 @@ def ways(name):
         else:
             lab.press(reset=True)
             lab.frames(30)
-            out.append((lab.z("RST") == 4 and lab.z("HP") == 0x12 and lab.z("room") == ROOM_DEEP and not any(lab.m.e3ram[11][1:31]), "RESET starts a new adventure, and its log is empty"))
+            out.append((lab.z("RST") == 4 and lab.z("HP") == 0x12 and lab.z("room") == ROOM_DEEP and not any(lab.m.e3ram[11][1:30]), "RESET starts a new adventure, and its log is empty"))
         lab.finish(out)
     return out, {name: (n, given(lab, name)) for name, n in longest.items()}
 

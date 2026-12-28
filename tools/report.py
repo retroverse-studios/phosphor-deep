@@ -22,22 +22,29 @@ letter, in the letters of SAFE:
   8      dead: the column (5 bits), and where the killer stood (3 bits: SIDES)
   9      dead: the row (4 bits), gold piles left on the floor (2), a potion left (1), a sword left (1)
   10     dead: what killed the hero (5 bits: mkdata.MONSTERS), armour left (1), and two 0s
-  11     dead: the rooms seen (bit n: room n)
-  12-21  killed, of each kind in KINDS, 255 at most
-  22     potions drunk, 255 at most
-  23, 24 turns in this dungeon, high byte first
-  25     the fewest HP in this dungeon (BCD)
-  26-29  the hero of the last password: most HP (BCD), attack and defence, gold (2 bytes, BCD). 0s if none
-  30     dungeons in the list below (4 bits), and the deepest floor of this dungeon (4 bits)
+  11-20  killed, of each kind in KINDS, 255 at most
+  21     potions drunk, 255 at most
+  22, 23 turns in this dungeon, high byte first
+  24     the fewest HP in this dungeon (BCD)
+  25-28  the hero of the last password: most HP (BCD), attack and defence, gold (2 bytes, BCD). 0s if none
+  29     dungeons in the list below (4 bits), and the deepest floor of this dungeon (4 bits)
   then   for each dungeon conquered since the start or the password, in order, three bytes:
          which (3 bits) and its turns (13 bits, 8191 at most), and the fewest HP in it (BCD)
-  then   dead: a bit for each corridor tile of the floor, by rows from the top left: seen or not
   then   in the Deep: the seed of each floor from the first to the deepest, high byte first
+  then   a string of bits, 0s to the end of its last byte. For each floor from the first to the
+         deepest: a bit for each of the six rooms, seen or not, and a bit for each corridor
+         tile, by rows from the top left. In the Deep a floor the hero is not on has only the
+         corridor tiles whose column and row add up to an even number: nine floors whole would
+         not fit. The hero's sight is three tiles wide, so the page can fill in the others
   last   a check: CHECK and every byte before it, added up, the low 8 bits
 
 On the world map (0) this dungeon is the last one conquered, and it is in the
 list. "Killed", "drunk" and the list count from the start of the adventure or
-from the password, since a password does not hold them.
+from the password, since a password does not hold them. The floors are those of the last
+dungeon only. Straight after a password there are none, and the deepest is 0.
+
+The code has room for 95 bytes (MOST). In 10,500 Deeps made to look, the most a
+report could need was 91.
 
 **The edition.** A report made today has to read the same in a year. The page
 draws a floor from its seed, so if the generator changes, or a monster or a
@@ -62,6 +69,8 @@ GAME = "C"
 EDITION = 1
 EDITIONS = {1: ("prototype 11", "6c067032132ffabe")}     # the first build to make the code, and the fingerprint of its rules
 CHECK = 0xA5
+MOST = 95
+KILLS = 11                                      # where the killed are counted
 MAP, DEAD, WON = 0, 1, 2
 KINDS = [n for n in range(len(mkdata.MONSTERS)) if n not in {d[4] for d in mkdata.DUNGEONS}]     # not the guardians
 SIDES = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]                  # the killer's place from the hero's
@@ -92,6 +101,11 @@ def corridors(lev):
     return [(x, y) for y in range(gen.H) for x in range(gen.W) if lev.tiles[y][x] & 15 == gen.T_CORR]
 
 
+def sent(lev, depth):
+    """Those of them that are in the link, when the hero is on floor `depth`."""
+    return [(x, y) for x, y in corridors(lev) if lev.dungeon != mkdata.DEEP or lev.depth == depth or not (x + y) & 1]
+
+
 def gold2(g):
     return [bcd(g // 100), bcd(g % 100)]
 
@@ -105,9 +119,9 @@ def pack(state, g, log, floors, side=0):
     if dead:
         left = [t & 15 for row in g.tiles for t in row]
         out += [g.px << 3 | side, g.py << 4 | left.count(gen.T_GOLD) << 2 | (gen.T_POTION in left) << 1 | (gen.T_SWORD in left),
-                g.name << 3 | (gen.T_ARMOUR in left) << 2, sum(1 << n for n in g.lit)]
+                g.name << 3 | (gen.T_ARMOUR in left) << 2]
     else:
-        out += [0] * 4
+        out += [0] * 3
     out += [log.kills[k] for k in KINDS] + [min(255, log.potions)]
     turns = min(65535, log.turns)
     out += [turns >> 8, turns & 255, bcd(log.low)]
@@ -120,13 +134,13 @@ def pack(state, g, log, floors, side=0):
     for d, t, low in log.done:
         t = min(TURNS_MAX, t)
         out += [d << 5 | t >> 8, t & 255, bcd(low)]
-    if dead:
-        bits = "".join("1" if at in g.seen else "0" for at in corridors(g.lev))
-        bits += "0" * (-len(bits) % 8)
-        out += [int(bits[i:i + 8], 2) for i in range(0, len(bits), 8)]
     if dun == mkdata.DEEP:
         for f in floors:
             out += [f.lev.seed >> 8, f.lev.seed & 255]
+    bits = "".join("".join("01"[n in f.lit] for n in range(6)) + "".join("01"[at in f.seen] for at in sent(f.lev, g.lev.depth)) for f in floors)
+    bits += "0" * (-len(bits) % 8)
+    out += [int(bits[i:i + 8], 2) for i in range(0, len(bits), 8)]
+    assert len(out) < MOST
     out.append((CHECK + sum(out)) & 255)
     bits = "".join(f"{v:08b}" for v in out)
     bits += "0" * (-len(bits) % 6)

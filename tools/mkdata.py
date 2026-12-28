@@ -378,7 +378,7 @@ def write_turn(out):
     lines.append("MonGain .byte " + ",".join(map(str, MON_GAIN)))
     import report
     lines.append("; where the report counts each one killed (tools/report.py); 0: a guardian")
-    lines.append("KillAt  .byte " + ",".join(str(12 + report.KINDS.index(i)) if i in report.KINDS else "0" for i in range(len(MONSTERS))))
+    lines.append("KillAt  .byte " + ",".join(str(report.KILLS + report.KINDS.index(i)) if i in report.KINDS else "0" for i in range(len(MONSTERS))))
     lines.append("; the dungeons: their prize (BCD hundreds of gold)")
     lines.append("DunPrize .byte " + ",".join(f"${d[9]:02X}" for d in DUNGEONS))
     Path(out).write_text("\n".join(lines) + "\n")

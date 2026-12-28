@@ -7,7 +7,8 @@
 ; here. Then the message: the page's address, the letters after it, six bits
 ; of the report each, and filler to 156 bytes. Then 20 bytes for each half of
 ; the message, from which a phone can mend squares it misreads.
-Q_TILES = 6                     ; tiles scanned at a time
+Q_FOUND = 4                     ; tiles taken at a time
+PK_MOST = 94                    ; bytes of the report there is room for, before its check
 
         SUBROUTINE
 PackWork
@@ -26,12 +27,12 @@ PackWork
         lda PkLo-QS_HEAD,x
         pha
         rts
-PkNeed  .byte 14, 15, 23, 8, 9, 24             ; the timer ticks for a piece of each kind: tests/reports.py measures them
-PkLo    .byte <(PkTop-1), <(PkScan-1), <(PkLit-1), <(PkSeeds-1), <(PkText-1), <(PkFix-1)
-PkHi    .byte >(PkTop-1), >(PkScan-1), >(PkLit-1), >(PkSeeds-1), >(PkText-1), >(PkFix-1)
+PkNeed  .byte 13, 6, 16, 19, 15, 9, 24             ; the timer ticks for a piece of each kind: tests/reports.py measures them
+PkLo    .byte <(PkTop-1), <(PkSeeds-1), <(PkLit-1), <(PkScan-1), <(PkLast-1), <(PkText-1), <(PkFix-1)
+PkHi    .byte >(PkTop-1), >(PkSeeds-1), >(PkLit-1), >(PkScan-1), >(PkLast-1), >(PkText-1), >(PkFix-1)
 
 ; ---------------------------------------------------------------- the report
-; PkTop: the hero and the place, bytes 0 to 11.
+; PkTop: the hero and the place, bytes 0 to 8.
         SUBROUTINE
 PkTop   ldx #0
         lda #PK_EDITION
@@ -103,7 +104,7 @@ PkTop   ldx #0
         lda #0
 .none   jsr LogWr
         inx
-        cpx #L_LIT+1
+        cpx #L_KILLS
         bcc .none
         bcs .list
 .dead   jsr LogRd               ; the killer's side, from the log
@@ -117,6 +118,10 @@ PkTop   ldx #0
         jsr LogWr
 .list   ldx #L_LIST             ; after the list
         jsr LogRd
+        pha
+        and #$0F
+        sta PKMANY
+        pla
         lsr
         lsr
         lsr
@@ -128,19 +133,12 @@ PkTop   ldx #0
         sta PKJ
         lda #0
         sta QI
-        sta PKX
-        sta PKY
         sta PKLEFT
         sta PKARM
         lda #1
         sta PKACC
-        lda RST
-        cmp #2
-        beq .scan
-        lda #QS_SEEDS
-        sta QST
-        rts
-.scan   inc QST                 ; QS_SCAN
+        sta PKF
+        inc QST                 ; QS_SEEDS
         rts
 
 PkHigh  asl
@@ -158,62 +156,13 @@ PkHard  ldy 0,x
         cmp #1
         rts
 
-; PkPut: A is the report's next byte.
+; PkPut: A is the report's next byte. (No adventure fills it: tools/report.py. If one did, the last floors would be dark.)
 PkPut   ldx PKJ
+        cpx #PK_MOST
+        bcs .full
         inc PKJ
         jmp LogWr
-
-; PkScan: the next tiles of the floor. A corridor's is a bit, seen or not;
-; gold, a potion, a sword or armour is counted.
-        SUBROUTINE
-PkScan  lda #Q_TILES
-        sta QCNT
-.tile   ldx PKX
-        ldy PKY
-        jsr MapGet
-        sta PKTILE
-        and #$0F
-        cmp #T_CORR
-        bne .thing
-        lda PKTILE
-        asl                     ; carry: seen
-        jsr PkBit
-        jmp .next
-.thing  cmp #T_GOLD
-        bcc .next
-        cmp #T_ARMOUR
-        bcc .left
-        bne .next               ; (the shard)
-        lda #4
-        sta PKARM
-        bne .next
-.left   tax
-        lda PkThing-T_GOLD,x
-        clc
-        adc PKLEFT
-        sta PKLEFT
-.next   inc PKX
-        lda PKX
-        cmp #LEVEL_W
-        bne .on
-        lda #0
-        sta PKX
-        inc PKY
-        lda PKY
-        cmp #LEVEL_H
-        beq .end
-.on     dec QCNT
-        bne .tile
-        rts
-.end    lda PKACC               ; noughts to the end of a byte
-        cmp #1
-        beq .full
-        clc
-        jsr PkBit
-        jmp .end
-.full   inc QST                 ; QS_LIT
-        rts
-PkThing .byte 4, 2, 1           ; gold (each), a potion, a sword
+.full   rts
 
 ; PkBit: the carry to the report.
 PkBit   rol PKACC
@@ -224,60 +173,14 @@ PkBit   rol PKACC
         jmp PkPut
 .same   rts
 
-; PkLit: bytes 9 to 11: the row and what lies there, what killed the hero, and
-; the rooms seen: those whose first tile inside the walls has been. That one
-; is never next to a corridor.
-        SUBROUTINE
-PkLit   ldx #L_LEFT
-        lda PY
-        jsr PkHigh
-        ora PKLEFT
-        jsr LogWr
-        inx                     ; L_WHO
-        lda MNAME
-        asl
-        asl
-        asl
-        ora PKARM
-        jsr LogWr
-        lda #0
-        sta QT2
-        lda #5
-        sta QT
-.room   ldx QT                  ; its corner, in the level's record
-        ldy #REC_ROW
-        jsr MapGet
-        sta PKX
-        inc PKX
-        lda QT
-        clc
-        adc #6
-        tax
-        ldy #REC_ROW
-        jsr MapGet
-        tay
-        iny
-        ldx PKX
-        jsr MapGet
-        asl                     ; carry: seen
-        rol QT2
-        dec QT
-        bpl .room
-        ldx #L_LIT
-        lda QT2
-        jsr LogWr
-        inc QST                 ; QS_SEEDS
-        rts
-
 ; PkSeeds: in the Deep, the seed of floor QI+1, from the floor's own bank.
-; Then the letters are counted, and the message is begun.
         SUBROUTINE
-PkSeeds lda DUNGEON
-        cmp #DEEP
+PkSeeds ldx #QS_LAST
+        lda PKMANY
+        beq .set                ; back with a password, and nowhere yet
+        ldx DUNGEON
+        cpx #DEEP
         bne .end
-        ldx #L_LIST
-        jsr LogRd
-        and #$0F
         cmp QI
         beq .end
         inc QI
@@ -293,7 +196,151 @@ PkSeeds lda DUNGEON
         ldy #0
         jsr RamRd
         jmp PkPut
-.end    lda PKJ                 ; the check goes here. So many bytes and it make
+.end    ldx #QS_LIT
+        lda #0
+        sta QI
+.set    stx QST
+        rts
+
+; PkAt: A = the tile at column X, row Y of floor PKF. PkRow: wp on row Y.
+PkAt    jsr PkRow
+        txa
+        tay
+        ldx PKF
+        jmp RamRd
+PkRow   lda MapRowLo,y
+        sta wp
+        lda MapRowHi,y
+        sta wp+1
+        rts
+
+; PkLit: three rooms of floor PKF, a bit each, seen or not: whether the first
+; tile inside the walls has been. That one is never next to a corridor.
+        SUBROUTINE
+PkLit   lda #3
+        sta QCNT
+.room   ldx QI                  ; its corner, in the level's record
+        ldy #REC_ROW
+        jsr PkAt
+        sta PKX
+        inc PKX
+        lda QI
+        clc
+        adc #6
+        tax
+        ldy #REC_ROW
+        jsr PkAt
+        tay
+        iny
+        ldx PKX
+        jsr PkAt
+        asl                     ; carry: seen
+        jsr PkBit
+        inc QI
+        dec QCNT
+        bne .room
+        lda QI
+        cmp #6
+        bcc .out
+        lda #0
+        sta PKX
+        sta PKY
+        inc QST                 ; QS_SCAN
+.out    rts
+
+; PkScan: the next few corridor tiles of floor PKF, a bit each, seen or not. In
+; the Deep there is not room for them all, so of a floor the hero is not on,
+; only every other one. Where a hero fell, what lies there is counted too.
+        SUBROUTINE
+PkScan  lda #Q_FOUND
+        sta QCNT
+        ldy PKY
+        jsr PkRow
+.more   ldy PKX
+        ldx PKF
+        jsr FindTile
+        cpy #LEVEL_W
+        beq .row
+        sta PKTILE
+        sty PKX
+        inc PKX
+        and #$0F
+        ldx PKF
+        cmp #T_CORR
+        bne .thing
+        cpx DEPTH
+        beq .send
+        lda DUNGEON
+        cmp #DEEP
+        bne .send
+        tya
+        eor PKY
+        lsr
+        bcs .next
+.send   lda PKTILE
+        asl                     ; carry: seen
+        jsr PkBit
+        jmp .next
+.thing  cpx DEPTH
+        bne .next
+        cmp #T_ARMOUR
+        bcc .left
+        bne .next               ; (the shard)
+        lda #4
+        sta PKARM
+        bne .next
+.left   tax
+        lda PkThing-T_GOLD,x
+        clc
+        adc PKLEFT
+        sta PKLEFT
+.next   dec QCNT
+        bne .more
+        rts
+.row    lda #0
+        sta PKX
+        inc PKY
+        lda PKY
+        cmp #LEVEL_H
+        bcc .out
+        lda #0
+        sta QI
+        ldx #QS_LIT             ; the next floor
+        lda PKF
+        inc PKF
+        cmp PKMANY
+        bcc .set
+        ldx #QS_LAST
+.set    stx QST
+.out    rts
+PkThing .byte 4, 2, 1           ; gold (each), a potion, a sword
+
+; PkLast: noughts to the end of a byte. For the dead, bytes 9 and 10: the row
+; and what lies there, and what killed the hero. Then the letters are
+; counted, and the message is begun.
+        SUBROUTINE
+PkLast  lda PKACC
+        cmp #1
+        beq .full
+        clc
+        jsr PkBit
+        jmp PkLast
+.full   lda RST
+        cmp #2
+        bne .count
+        ldx #L_LEFT
+        lda PY
+        jsr PkHigh
+        ora PKLEFT
+        jsr LogWr
+        inx                     ; L_WHO
+        lda MNAME
+        asl
+        asl
+        asl
+        ora PKARM
+        jsr LogWr
+.count  lda PKJ                 ; the check goes here. So many bytes and it make
         sta PKEND               ; four letters for every three, and two or three for what is over
         clc
         adc #1
