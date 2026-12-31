@@ -8,7 +8,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - Wrote the two early display experiments in [`m0/`](m0/) and [`m1/`](m1/).
 - Wrote the Python models in [`tools/`](tools/) that the cartridge follows: the generator, the rules and the passwords. Also the tools there that make the cartridge's tables, draw the world map a dot at a time, and take the screenshots.
 - Wrote the tests in [`tests/`](tests/).
-- Worked out how to send a hero to a phone in one QR code, and wrote the part of the cartridge that makes it. The idea of reports from the games is mine, and so is the gravestone.
+- Worked out how to send a hero to a phone in one QR code, and wrote the part of the cartridge that makes it. The idea of reports from the games is mine, and so is the gravestone. The "Open my report" button in the browser player, which takes the same letters from the cartridge's memory, was written with generative AI models too. Its code is in the [reports](https://github.com/retroverse-studios/reports/tree/main/button) repo.
 - Drafted the documents: the spec, the manual and the README.
 - Built the landing page ([`index.html`](index.html)) and the page round the web player in [`play/`](play/).
 

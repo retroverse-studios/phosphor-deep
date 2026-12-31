@@ -33,6 +33,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 #power:hover{background:var(--glow);color:#031003}
 #power[disabled]{cursor:default;opacity:.8}
 #box.on #power{display:none}
+.report-link{border:2px solid var(--glow);color:var(--glow);padding:.35rem .9rem}
+.report-link:hover{background:var(--glow);color:#031003;text-decoration:none}
 #note{color:var(--red);min-height:1.2em;margin-top:.5rem}
 
 .side{background:var(--panel);border:1px solid var(--line);padding:.9rem 1rem 1rem}
@@ -66,6 +68,7 @@ kbd{font:inherit;font-size:.95rem;border:1px solid var(--line);border-bottom-wid
       <canvas id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space."></canvas>
       <button id="power" type="button">POWER ON</button>
     </div>
+    <div id="ready" role="status" hidden></div>
     <p id="note"></p>
   </div>
 
@@ -96,6 +99,7 @@ kbd{font:inherit;font-size:.95rem;border:1px solid var(--line);border-bottom-wid
 </main>
 
 <script src="stellerator-embedded.js"></script>
+<script src="report-button.js"></script>
 <script>
 (function () {
   'use strict';
@@ -140,7 +144,7 @@ kbd{font:inherit;font-size:.95rem;border:1px solid var(--line);border-bottom-wid
       var response = await fetch(ROM);
       if (!response.ok) throw new Error('the ROM did not load: ' + response.status);
       var rom = new Uint8Array(await response.arrayBuffer());
-      st = new S(canvas, 'worker/stellerator.js', {
+      st = new S(canvas, 'report-worker.js', {
         gamma: 1,
         scalingMode: S.ScalingMode.qis,
         tvEmulation: S.TvEmulation.composite,
@@ -156,6 +160,7 @@ kbd{font:inherit;font-size:.95rem;border:1px solid var(--line);border-bottom-wid
       show();
       setInterval(show, 500);
       canvas.focus();
+      if (window.ReportButton) ReportButton.watch({ stellerator: st, rom: rom, el: document.getElementById('ready'), className: 'report-link' });
       window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
       window.pd = st;
     } catch (e) {
